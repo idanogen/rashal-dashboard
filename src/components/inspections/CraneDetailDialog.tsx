@@ -15,6 +15,7 @@ import { useInspectionsByCrane, useDeleteInspection } from '@/hooks/useCraneInsp
 import { INSPECTION_STATUS_LABEL } from '@/types/crane';
 import type { Crane, CraneStatus, InspectionStatus } from '@/types/crane';
 import { CreateInspectionDialog } from './CreateInspectionDialog';
+import { craneReturned } from '@/lib/crane-call';
 
 interface CraneDetailDialogProps {
   open: boolean;
@@ -23,9 +24,11 @@ interface CraneDetailDialogProps {
   status?: CraneStatus;
   /** בדיקות הטכנאים מהשטח למנוף הזה, החדשה ראשונה (16/11/2026). */
   fieldInspections: FieldInspection[];
+  /** תג הקריאה הפתוחה או כפתור הפתיחה (26/11/2026). */
+  callSlot?: React.ReactNode;
 }
 
-export function CraneDetailDialog({ open, onOpenChange, crane, status, fieldInspections }: CraneDetailDialogProps) {
+export function CraneDetailDialog({ open, onOpenChange, crane, status, fieldInspections, callSlot }: CraneDetailDialogProps) {
   const { data: inspections = [], isLoading } = useInspectionsByCrane(crane?.id ?? null);
   const deleteInspection = useDeleteInspection();
   const [createOpen, setCreateOpen] = useState(false);
@@ -63,7 +66,7 @@ export function CraneDetailDialog({ open, onOpenChange, crane, status, fieldInsp
               <Detail label="משלוח ללקוח האחרון">
                 {crane.shipDate ? <>{fmt(crane.shipDate)}{crane.shipDoc && <span className="text-xs text-muted-foreground"> · {crane.shipDoc}</span>}</> : '—'}
               </Detail>
-              {crane.returnedAt && (!crane.shipDate || crane.returnedAt > crane.shipDate) && (
+              {craneReturned(crane) && (
                 <Detail label="חזר מלקוח"><span className="text-amber-700">{fmt(crane.returnedAt)}, לא נשלח שוב</span></Detail>
               )}
               <Detail label="ת. התקנה (אקסל)">{fmt(crane.installDate)}</Detail>
@@ -85,6 +88,7 @@ export function CraneDetailDialog({ open, onOpenChange, crane, status, fieldInsp
                   </span>
                 ) : <span className="text-muted-foreground">—</span>}
               </Detail>
+              {callSlot && <div className="min-w-0"><dt className="text-xs text-muted-foreground">קריאת שירות</dt><dd>{callSlot}</dd></div>}
             </dl>
           </div>
 

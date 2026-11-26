@@ -14,6 +14,9 @@ import { CustomerTypeFilter, type CustomerTypeKey } from '@/components/inspectio
 import { CranesTable } from '@/components/inspections/CranesTable';
 import { CraneDetailDialog } from '@/components/inspections/CraneDetailDialog';
 import { SyncDialog } from '@/components/inspections/SyncDialog';
+import { CraneCallButton } from '@/components/inspections/CraneCallButton';
+import { useCraneCalls } from '@/hooks/useCraneCalls';
+import { craneCallMark, serialMatchKey } from '@/lib/crane-call';
 import type { Crane, CraneStatus } from '@/types/crane';
 
 type UrgencyFilter = 'all' | 'overdue' | 'due_soon' | 'unknown';
@@ -55,6 +58,7 @@ export function InspectionsPage() {
   const inspectionsQ = useCraneInspections();
   const latestSyncQ = useLatestSync();
   const fieldQ = useFieldInspections();
+  const calls = useCraneCalls();
 
   const [customerType, setCustomerType] = useState<CustomerTypeKey>('כללית הנדסה');
   const [urgencyFilter, setUrgencyFilter] = useState<UrgencyFilter>('all');
@@ -182,6 +186,19 @@ export function InspectionsPage() {
   function handleRowClick(crane: Crane) {
     setSelectedCrane(crane);
     setDetailOpen(true);
+  }
+
+  /** תא הקריאה בשורה ובחלון הפרטים (26/11/2026). */
+  function callCell(crane: Crane) {
+    const k = serialMatchKey(crane.deviceNumber);
+    return (
+      <CraneCallButton
+        crane={crane}
+        allCranes={cranesQ.data ?? []}
+        mark={craneCallMark(calls.openBySerial.get(k), calls.requestBySerial.get(k))}
+        onShowCrane={handleRowClick}
+      />
+    );
   }
 
   const selectedStatus: CraneStatus | undefined = useMemo(
@@ -322,7 +339,7 @@ export function InspectionsPage() {
       </div>
 
       {/* Table */}
-      <CranesTable rows={filteredRows} onRowClick={handleRowClick} fieldBySerial={fieldBySerial} />
+      <CranesTable rows={filteredRows} onRowClick={handleRowClick} fieldBySerial={fieldBySerial} renderCall={callCell} />
         </div>
         )}
       </section>
@@ -334,6 +351,7 @@ export function InspectionsPage() {
         crane={selectedCrane}
         status={selectedStatus}
         fieldInspections={selectedCrane ? fieldBySerial.get(serialKey(selectedCrane.deviceNumber)) ?? [] : []}
+        callSlot={selectedCrane ? callCell(selectedCrane) : undefined}
       />
       <SyncDialog open={syncOpen} onOpenChange={setSyncOpen} />
     </div>

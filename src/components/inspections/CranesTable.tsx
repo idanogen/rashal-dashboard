@@ -13,13 +13,15 @@ interface CranesTableProps {
   onRowClick: (crane: Crane) => void;
   /** בדיקות הטכנאים מהשטח לפי מספר מנוף, החדשה ראשונה. */
   fieldBySerial: Map<string, FieldInspection[]>;
+  /** תא "קריאה" לכל שורה (26/11/2026), נבנה במסך כדי שהטבלה לא תכיר את הנתונים של הקריאות. */
+  renderCall?: (crane: Crane) => React.ReactNode;
 }
 
 type SortKey = 'urgency' | 'name' | 'install' | 'next_due' | 'device' | 'model' | 'phone' | 'fund' | 'days' | 'field';
 
 const PAGE_SIZE = 50;
 
-export function CranesTable({ rows, onRowClick, fieldBySerial }: CranesTableProps) {
+export function CranesTable({ rows, onRowClick, fieldBySerial, renderCall }: CranesTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>('urgency');
   const [sortAsc, setSortAsc] = useState(true);
   const [page, setPage] = useState(0);
@@ -101,12 +103,13 @@ export function CranesTable({ rows, onRowClick, fieldBySerial }: CranesTableProp
                 <Th onClick={() => toggleSort('next_due')} active={sortKey === 'next_due'} asc={sortAsc}>בדיקה הבאה</Th>
                 <Th onClick={() => toggleSort('days')} active={sortKey === 'days'} asc={sortAsc}>בעוד</Th>
                 <Th onClick={() => toggleSort('field')} active={sortKey === 'field'} asc={sortAsc}>בדיקה בשטח</Th>
+                {renderCall && <Th>קריאה</Th>}
               </tr>
             </thead>
             <tbody>
               {pageRows.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-8 text-center text-muted-foreground">אין מנופים תואמים</td>
+                  <td colSpan={renderCall ? 11 : 10} className="py-8 text-center text-muted-foreground">אין מנופים תואמים</td>
                 </tr>
               ) : (
                 pageRows.map(({ crane, status }) => (
@@ -139,6 +142,7 @@ export function CranesTable({ rows, onRowClick, fieldBySerial }: CranesTableProp
                       )}
                     </td>
                     <td className="px-3 py-2.5"><LastField list={fieldBySerial.get(serialKey(crane.deviceNumber))} /></td>
+                    {renderCall && <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>{renderCall(crane)}</td>}
                   </tr>
                 ))
               )}
