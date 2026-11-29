@@ -29,15 +29,20 @@ alter table public.device_ship_moves enable row level security;
 revoke all on public.device_ship_moves from public, anon, authenticated;
 
 -- p: [{"sn":"…","ships":["YYYY-MM-DD",…]}, …]
+-- 🔴 אותו מספר סידורי חוזר בפריוריטי על כמה פריטים (203 שורות ל-200 מספרים): מאחדים לפני upsert.
 create or replace function public.device_ship_apply(p jsonb)
 returns integer language sql security definer set search_path = public as $$
-  with x as (
-    insert into public.device_ship_moves (serial, ships, synced_at)
-    select e->>'sn',
-           coalesce((select array_agg(d::date order by d) from jsonb_array_elements_text(e->'ships') d), '{}'),
-           now()
+  with src as (
+    select e->>'sn' sn, d::date d
       from jsonb_array_elements(p) e
+      left join lateral jsonb_array_elements_text(coalesce(e->'ships', '[]'::jsonb)) d on true
      where nullif(e->>'sn', '') is not null
+  ), agg as (
+    select sn, coalesce(array_agg(distinct d order by d) filter (where d is not null), '{}') ships
+      from src group by sn
+  ), x as (
+    insert into public.device_ship_moves (serial, ships, synced_at)
+    select sn, ships, now() from agg
     on conflict (serial) do update set ships = excluded.ships, synced_at = now()
     returning 1
   )
