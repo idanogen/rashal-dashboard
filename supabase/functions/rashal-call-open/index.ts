@@ -163,10 +163,18 @@ async function processOne(r: Req): Promise<void> {
   // 3. קוד תקלה ותאור התקלה. כשל כאן נרשם, הקריאה כבר קיימת.
   const malf = await call(`${docUrl(docno)}/ERPG_SERVMALFUNCS_SUBFORM`,
     { method: "POST", body: JSON.stringify({ MALFCODE: r.fault_code }) });
-  steps.push({ step: "fault_code", http: malf.status, ok: malf.status < 300, note: malf.status < 300 ? undefined : priorityMessage(malf.body) });
-  const txt = await call(`${docUrl(docno)}/DOCTEXT_Q_2_SUBFORM`,
-    { method: "POST", body: JSON.stringify({ TEXT: r.fault_text, APPEND: true }) });
-  steps.push({ step: "fault_text", http: txt.status, ok: txt.status < 300, note: txt.status < 300 ? undefined : priorityMessage(txt.body) });
+  // ✅ 29/11 (SC2604349): פריוריטי מוסיף קוד 123 לבד במנוף, ולכן 409 "already exists" = הקוד כבר שם.
+  const malfOk = malf.status < 300 || malf.status === 409;
+  steps.push({ step: "fault_code", http: malf.status, ok: malfOk, note: malfOk ? undefined : priorityMessage(malf.body) });
+  // ✅ 29/11: עם קוד 123 פריוריטי ממלא גם את "תאור התקלה" מהקוד. כותבים רק אם ריק (404), אחרת כפילות.
+  const existingText = await call(`${docUrl(docno)}/DOCTEXT_Q_2_SUBFORM`);
+  if (existingText.status === 404) {
+    const txt = await call(`${docUrl(docno)}/DOCTEXT_Q_2_SUBFORM`,
+      { method: "POST", body: JSON.stringify({ TEXT: r.fault_text, APPEND: true }) });
+    steps.push({ step: "fault_text", http: txt.status, ok: txt.status < 300, note: txt.status < 300 ? undefined : priorityMessage(txt.body) });
+  } else {
+    steps.push({ step: "fault_text", http: existingText.status, ok: existingText.status === 200, note: "מולא בפריוריטי מהקוד" });
+  }
 
   const tech = await call(docUrl(docno), { method: "PATCH", body: JSON.stringify({ TECHNICIANLOGIN: r.technician }) });
   steps.push({ step: "technician", http: tech.status, ok: tech.status < 300, note: tech.status < 300 ? undefined : priorityMessage(tech.body) });
