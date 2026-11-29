@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { craneDue, craneStartDate } from '../src/lib/crane-due.ts';
-import { lastMoves } from '../supabase/functions/rashal-crane-dates/moves.ts';
+import { allShips, lastMoves } from '../supabase/functions/rashal-crane-dates/moves.ts';
 
 // המקרה מהפגישה 25/11: 1750200615685, ת. התקנה 07/11/2022 של הלקוח הקודם, נשלח לדנה רחל 21/08/2024.
 test('משלוח ללקוח חדש מתחיל שעון חדש, לא תאריך ההתקנה הישן', () => {
@@ -36,4 +36,16 @@ test('לוג התנועות: המשלוח האחרון וההחזרה האחרו
     { sn: '1750200615685', ship: '2024-08-21', doc: 'SH2402681', ret: '2024-07-21' },
     { sn: 'X1', ship: null, doc: null, ret: null },
   ]);
+});
+
+// 29/11/2026 (שלומי): תאריך הרכישה בטופס התיקון = המשלוח האחרון שלפני פתיחת הקריאה,
+// ולכן נשמרים כל תאריכי המשלוח ולא רק האחרון (24 קריאות היו עם משלוח אחרי הפתיחה).
+test('allShips: כל המשלוחים ללקוח, ממוינים, בלי כפילות ובלי החזרות', () => {
+  const rows = [{ SERNUM: ' 230251851060851 ', SERNTRANSENV_SUBFORM: [
+    { CURDATE: '2026-02-01T00:00:00Z', DOCDES: 'משלוחים ללקוח' },
+    { CURDATE: '2025-08-11T00:00:00Z', DOCDES: 'משלוחים ללקוח' },
+    { CURDATE: '2025-08-11T00:00:00Z', DOCDES: 'משלוחים ללקוח' },
+    { CURDATE: '2026-01-10T00:00:00Z', DOCDES: 'החזרה מלקוח' },
+  ] }, { SERNUM: '' }];
+  assert.deepEqual(allShips(rows), [{ sn: '230251851060851', ships: ['2025-08-11', '2026-02-01'] }]);
 });

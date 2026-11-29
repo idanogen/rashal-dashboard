@@ -6,7 +6,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireSecret } from "../_shared/require-secret.ts";
-import { lastMoves, type MoveRow } from "./moves.ts";
+import { allShips, lastMoves, type MoveRow } from "./moves.ts";
 
 const P = "https://p.priority-connect.online/odata/Priority/tabb4ce6.ini/shaal";
 const PAGE = 400;
@@ -28,12 +28,17 @@ async function getJson(path: string) {
 }
 
 // ⭐ 29/11/2026 (שלומי): mode=calls. אותו לוג תנועות, לכל מכשיר בקריאת שירות פתוחה בלי ת. התקנה,
-// כדי ש"תאריך רכישת המכשיר" בטופס התיקון יתמלא. קריאה בלבד; כותב ל-service_calls.device_ship_date.
-async function calls(t0: number) {
-  const { data, error } = await sb.rpc("call_ship_date_candidates", { p_limit: 200 });
-  if (error) return Response.json({ error: error.message }, { status: 500 });
-  const serials = ((data ?? []) as { serial: string }[]).map((r) => r.serial)
-    .filter((s) => /^[A-Za-z0-9._\/ -]{1,40}$/.test(s));
+// כדי ש"תאריך רכישת המכשיר" בטופס התיקון יתמלא. קריאה בלבד; כותב לטבלה device_ship_moves
+// (לא ל-service_calls, כדי לא לדחוף realtime על כל קריאה בכל ריצה). `serials` בגוף = בדיקה ממוקדת.
+async function calls(t0: number, only?: string[]) {
+  let list: string[];
+  if (only?.length) list = only.slice(0, 30);
+  else {
+    const { data, error } = await sb.rpc("call_ship_date_candidates", { p_limit: 200 });
+    if (error) return Response.json({ error: error.message }, { status: 500 });
+    list = ((data ?? []) as { serial: string }[]).map((r) => r.serial);
+  }
+  const serials = list.filter((s) => /^[A-Za-z0-9._/ -]{1,40}$/.test(s));
   const expand = encodeURIComponent("SERNTRANSENV_SUBFORM($select=CURDATE,DOCDES,LOGDOCNO)");
   let rows: MoveRow[] = [];
   for (let i = 0; i < serials.length; i += 15) {
@@ -42,20 +47,23 @@ async function calls(t0: number) {
     rows = rows.concat(j.value ?? []);
   }
   const found = new Set(rows.map((r) => (r.SERNUM ?? "").trim()));
-  // מספר שלא נמצא בפריוריטי נרשם כנבדק (ship=null), כדי שלא יימשך שוב כל שעה.
-  const payload = [...lastMoves(rows).map((m) => ({ sn: m.sn, ship: m.ship })),
-    ...serials.filter((s) => !found.has(s)).map((s) => ({ sn: s, ship: null }))];
-  const { data: n, error: aErr } = await sb.rpc("call_apply_ship_dates", { p: payload });
+  // מספר שלא נמצא בפריוריטי נרשם עם רשימה ריקה, כדי שלא יימשך שוב כל שעה.
+  const payload = [...allShips(rows),
+    ...serials.filter((s) => !found.has(s)).map((s) => ({ sn: s, ships: [] as string[] }))];
+  const { data: n, error: aErr } = await sb.rpc("device_ship_apply", { p: payload });
   if (aErr) return Response.json({ error: aErr.message, pulled: rows.length }, { status: 500 });
-  return Response.json({ ok: true, mode: "calls", serials: serials.length, found: found.size, updated: n, ms: Date.now() - t0 });
+  return Response.json({ ok: true, mode: "calls", serials: serials.length, found: found.size, saved: n,
+    sample: only?.length ? payload : undefined, ms: Date.now() - t0 });
 }
 
 Deno.serve(async (req: Request) => {
   const denied = requireSecret(req);
   if (denied) return denied;
   const t0 = Date.now();
-  const body = await req.json().catch(() => ({})) as { mode?: string };
-  if (body?.mode === "calls") return await calls(t0);
+  const body = await req.json().catch(() => ({})) as { mode?: string; serials?: unknown };
+  if (body?.mode === "calls") {
+    return await calls(t0, Array.isArray(body.serials) ? body.serials.map(String) : undefined);
+  }
   const { data: models, error: mErr } = await sb.from("cranes").select("model").limit(5000);
   if (mErr) return Response.json({ error: mErr.message }, { status: 500 });
   const parts = [...new Set((models ?? []).map((m) => String(m.model)).filter((m) => /^G\d{3}E?$/.test(m)))];

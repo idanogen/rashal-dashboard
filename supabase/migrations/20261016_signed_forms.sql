@@ -160,7 +160,13 @@ begin
     'device_name', v_call.device_name,
     'device_desc', v_call.device_desc,
     'device_serial', v_call.device_serial,
-    'install_date', v_call.install_date,
+    -- 29/11/2026 (שלומי): בלי ת. התקנה, המשלוח ללקוח האחרון שלפני פתיחת הקריאה
+    -- (`device_ship_moves`, 20261129c). call_opened = "תאריך פניית הזכאי לתיקון".
+    'install_date', coalesce(v_call.install_date,
+      (select max(d) from public.device_ship_moves m, unnest(m.ships) d
+        where m.serial = btrim(v_call.device_serial)
+          and d <= (v_call.created_at at time zone 'Asia/Jerusalem')::date)),
+    'call_opened', (v_call.created_at at time zone 'Asia/Jerusalem')::date,
     'warranty_until', v_call.warranty_until,
     -- 02/11/2026 (עמי: "בטופס לא מופיע מהות התקלה כפי שמופיע בדף האפליקציה"): fault_desc
     -- (MALFDES) ריק כמעט תמיד (1 מ-486), ו"תאור התקלה" שהטכנאי רואה בכרטיס הוא fault_text.
