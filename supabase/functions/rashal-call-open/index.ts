@@ -23,6 +23,11 @@ const UA = "OgenSync/1.0";
 const OPEN = ["לביצוע", "שובצה", "להמשך טיפול"];
 const TIME_BUDGET_MS = 110_000;
 const CRANE_PRICE_LIST = "644696";
+// 🔴 29/11 (עידן אישר): "חובה להגדיר שם לקוח משלם". ב-33 קריאות ידניות משלם אחד לכל קופה,
+//    תמיד תואם לפונה (GPSX). בלי קופה מזוהה לא פותחים: לא מנחשים משלם (חיוב).
+const PAYER_BY_FUND: Record<string, string> = {
+  "כללית": "511941213", "מכבי": "589902279", "לאומית": "589916006", "מאוחדת": "589958495",
+};
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const headers = () => ({
@@ -107,7 +112,15 @@ async function processOne(r: Req): Promise<void> {
   const { data: who } = await sb.rpc("crane_call_caller", { p_custname: r.custname });
   const caller = String((who as { caller?: string } | null)?.caller ?? "ר.שעל").slice(0, 20);
   const phone = String((who as { phone?: string } | null)?.phone ?? "").slice(0, 20);
+  const payer = PAYER_BY_FUND[caller];
+  if (!payer) {
+    steps.push({ step: "payer", ok: false, note: caller });
+    await finish(r.id, { state: "failed", steps,
+      error: `אין קופה מזוהה ללקוח (${caller}), ולכן לא נקבע לקוח משלם. לפתוח את הקריאה ביד בפריוריטי.` });
+    return;
+  }
   const header: Record<string, string> = {
+    TOPP_PAYCUSTNAME: payer,
     CUSTNAME: r.custname, SERNUM: r.device_number, CALLTYPECODE: "טלפונית", SERVTCODE: "000", GPSX: caller,
     // 🔴 29/11: "יש למלא את קוד המחירון". בכל 16 קריאות המנוף הידניות שנבדקו (G175 ו-G150,
     //    כל הפותחים והקופות) המחירון 644696. בצי רק שני הדגמים האלה. בית הידע של רוני 29/11.
