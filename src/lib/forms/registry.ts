@@ -57,6 +57,18 @@ export function noFormReason(healthFund: string | null | undefined, kind: FormKi
   return `אין טופס ${FORM_KIND_LABEL[kind]} ל"${fund}"`;
 }
 
+/**
+ * האם יש טופס קופה לעצירה (אבי 29/11/2026, אספקה ל"משרד הבריאות"): בלי טופס לא מציגים
+ * כפתור "טופס קופה לחתימה" ולא מזהירים ב"סיימתי", אחרת הטכנאי נשלח למסך ריק.
+ * קופה לא ידועה עדיין (undefined, לפני טעינה) = כן, כמו קודם.
+ */
+export function stopHasFundForm(sourceType: string, healthFund: string | null | undefined): boolean {
+  const kind = formKindForStop(sourceType);
+  if (!kind) return false;
+  if (healthFund === undefined) return true;
+  return findForm(healthFund, kind) !== null;
+}
+
 export function getFormByKey(key: string): FormDefinition | null {
   return FORM_DEFINITIONS.find((d) => d.key === key) ?? null;
 }

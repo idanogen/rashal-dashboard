@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  FORM_DEFINITIONS, findForm, noFormReason, formKindForStop, getFormByKey,
+  FORM_DEFINITIONS, findForm, noFormReason, formKindForStop, getFormByKey, stopHasFundForm,
 } from '../src/lib/forms/registry.ts';
 import {
   buildContext, buildInitialValues, missingRequired, isValidIsraeliId, invalidIds, missingPhotos, splitAddress,
@@ -68,8 +68,10 @@ test('ההגדרות שלמות: מפתחות ייחודיים, ושדה חוב�
       assert.ok(d.photos.some((p) => p.required), `${d.key}: טופס צילום בלי צילום חובה`);
     } else {
       // 🔴 הכרעת עידן 28/10/2026: בשטח חובה רק החתימות, אף שדה (ת"ז, סכום) לא חוסם.
-      const req = d.sections.flatMap((s) => s.fields.filter((f) => f.required).map((f) => f.label));
-      assert.deepEqual(req, [], `${d.key}: שדות חובה על הטכנאי: ${req.join(', ')}`);
+      // חריג אחד (29/11/2026): "ביצוע בפועל" בטופס התיקון, כי הוא נכתב לתאור התיקון בפריוריטי.
+      const req = d.sections.flatMap((s) => s.fields.filter((f) => f.required).map((f) => f.key));
+      const allowed = d.key === 'moh-repair' ? ['work1'] : [];
+      assert.deepEqual(req, allowed, `${d.key}: שדות חובה על הטכנאי: ${req.join(', ')}`);
       assert.ok(d.signatures.some((s) => s.required), `${d.key}: אין חתימת חובה`);
     }
   }
@@ -107,9 +109,9 @@ test('מילוי מוקדם מקריאה: שם, כתובת, מכשיר, תארי
   assert.equal(v.deviceSerial, 'S-1');
   assert.equal(v.fault1, 'גלגל שבור');
   assert.equal(v.supplierName, 'ר.שעל');
-  // ת"ז לא קיימת אצלנו ונשארת ריקה, ומ-28/10 היא לא חוסמת: שום שדה לא חסר
+  // ת"ז לא קיימת אצלנו ונשארת ריקה, ומ-28/10 היא לא חוסמת. החובה היחידה (29/11): ביצוע בפועל
   assert.equal(v.idNumber, '');
-  assert.deepEqual(missingRequired(def, v), []);
+  assert.deepEqual(missingRequired(def, v), ['חלפים + ביצוע בפועל']);
 });
 
 test('שורות האיסוף ממלאות את טבלת המכשירים בטופס ההחזרה', () => {
@@ -177,4 +179,26 @@ test('28/10: אחריות מהמערכת, לא מהטכנאי', async () => {
   const keys = def.sections.flatMap((s) => s.fields.map((f) => f.key));
   for (const gone of ['catalog1', 'cost1', 'kilometers', 'travelCost', 'totalCost']) assert.ok(!keys.includes(gone), gone);
   assert.equal(def.sections.flatMap((s) => s.fields).find((f) => f.key === 'underWarranty').prefill, 'underWarranty');
+});
+
+// 29/11/2026 (אבי): אספקה ל"משרד הבריאות" אין לה טופס, והכפתור שלח אותו למסך ריק.
+test('stopHasFundForm: אין כפתור כשאין טופס לקופה', () => {
+  assert.equal(stopHasFundForm('delivery', 'משרד הבריאות'), false);
+  assert.equal(stopHasFundForm('delivery', 'מכבי'), true);
+  assert.equal(stopHasFundForm('delivery', null), false);
+  assert.equal(stopHasFundForm('delivery', undefined), true, 'קופה שעוד לא נטענה: כמו קודם');
+  assert.equal(stopHasFundForm('service', 'משרד הביטחון'), true, 'טופס התיקון אחיד לכל הקופות');
+  assert.equal(stopHasFundForm('task', 'מכבי'), false);
+});
+
+// 29/11/2026 (שלומי, SC2604225): תאריך הפנייה מפתיחת הקריאה, ו"ביצוע בפועל" חובה.
+test('טופס התיקון: תאריך פנייה מתמלא, ביצוע בפועל חובה', () => {
+  const def = getFormByKey('moh-repair');
+  const ctx = buildContext({ customerName: 'גושו משה', callOpened: '2026-11-22T13:06:00+00:00', installDate: '2025-08-11' }, 'דוד');
+  const values = buildInitialValues(def, ctx);
+  assert.equal(values.requestDate, ctx.requestDate);
+  assert.ok(String(values.requestDate).length > 0, 'תאריך הפנייה ריק');
+  assert.ok(String(values.purchaseDate).length > 0, 'תאריך הרכישה ריק');
+  assert.ok(missingRequired(def, values).includes('חלפים + ביצוע בפועל'));
+  assert.deepEqual(missingRequired(def, { ...values, work1: 'הוחלפו רצועות' }), []);
 });

@@ -56,7 +56,8 @@ export const mohRepair: FormDefinition = {
         { key: 'deviceSerial', label: 'מספר סודר (סריאלי) של המכשיר (מדבקת משרד הבריאות)', type: 'text',
           prefill: 'deviceSerial', span: 2 },
         { key: 'purchaseDate', label: 'תאריך רכישת המכשיר', type: 'date', prefill: 'installDate' },
-        { key: 'requestDate', label: 'תאריך פניית הזכאי לתיקון', type: 'date' },
+        // 29/11/2026 (שלומי): מפתיחת הקריאה בפריוריטי.
+        { key: 'requestDate', label: 'תאריך פניית הזכאי לתיקון', type: 'date', prefill: 'requestDate' },
         // 28/10/2026 (עמי): מהמערכת, לפי תאריך האחריות של הקריאה בפריוריטי. ריק כשאין תאריך.
         { key: 'underWarranty', label: 'בתקופת אחריות (לפי המערכת)', type: 'radio', prefill: 'underWarranty',
           options: [{ value: 'yes', label: 'כן' }, { value: 'no', label: 'לא' }] },
@@ -70,7 +71,10 @@ export const mohRepair: FormDefinition = {
         { key: `fault${n}`, label: `${n}. תאור התקלה`, type: 'textarea', span: 3,
           prefill: n === 1 ? 'faultDesc' : undefined },
         // 28/10/2026 (עמי): מק"ט בריאות ועלות לשורה ירדו מהטכנאי. העמודות נשארות ריקות ב-PDF, המשרד משלים.
-        { key: `work${n}`, label: 'חלפים + ביצוע בפועל', type: 'textarea', span: 3 },
+        // 🔴 29/11/2026 (שלומי, עידן אישר): השורה הראשונה חובה. החריג היחיד להכרעת 28/10, כי
+        // המלל הזה נכתב ל"תאור התיקון" בפריוריטי, ו-83 מ-250 טפסים נחתמו בלעדיו (SC2604135).
+        { key: `work${n}`, label: 'חלפים + ביצוע בפועל', type: 'textarea', span: 3,
+          required: n === 1 || undefined },
       ]),
     },
     {

@@ -53,6 +53,7 @@ interface Raw {
   device_desc: string | null;
   device_serial: string | null;
   install_date: string | null;
+  call_opened?: string | null;
   warranty_until: string | null;
   fault_desc: string | null;
   lines: FormLine[] | null;
@@ -103,6 +104,7 @@ export async function loadFormContext(
         deviceDesc: r.device_desc,
         deviceSerial: r.device_serial,
         installDate: r.install_date,
+        callOpened: r.call_opened,
         warrantyUntil: r.warranty_until,
         faultDesc: r.fault_desc,
         lines,

@@ -33,7 +33,8 @@ export interface FormField {
   /**
    * 🔴 הכרעת עידן 28/10/2026: בשטח חובה רק החתימות (וצילום בטופס צילום). אף שדה, כולל
    * ת"ז וסכום, אינו חוסם את הטכנאי; המשרד משלים לפני ההעתק לקופה. `required` על שדה
-   * נשאר בטיפוס לתאימות, אבל ההגדרות לא משתמשות בו והבדיקה אוכפת.
+   * נשאר בטיפוס לתאימות, וההגדרות לא משתמשות בו (הבדיקה אוכפת). חריג יחיד מ-29/11/2026:
+   * `work1` בטופס התיקון ("ביצוע בפועל"), שנכתב לתאור התיקון בפריוריטי.
    */
   required?: boolean;
   readOnly?: boolean;
@@ -134,6 +135,8 @@ export interface FormContext {
   deviceSerial: string;
   deviceDesc: string;
   installDate: string;
+  /** פתיחת הקריאה, "תאריך פניית הזכאי לתיקון" (29/11/2026). */
+  requestDate: string;
   warrantyUntil: string;
   /** 'yes' / 'no' לפי warrantyUntil מול היום, ריק כשאין תאריך (עמי 28/10: הטכנאי לא מתעסק באחריות). */
   underWarranty: string;
@@ -152,7 +155,7 @@ export const EMPTY_CONTEXT: FormContext = {
   customerNumber: '', healthFund: '',
   orderNumber: '', callNumber: '',
   deviceName: '', deviceModel: '', deviceSerial: '', deviceDesc: '',
-  installDate: '', warrantyUntil: '', underWarranty: '', faultDesc: '', items: '',
+  installDate: '', requestDate: '', warrantyUntil: '', underWarranty: '', faultDesc: '', items: '',
   supplierName: 'ר.שעל', driverName: '', today: '', empty: '',
 };
 

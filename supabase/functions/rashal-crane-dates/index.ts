@@ -27,10 +27,35 @@ async function getJson(path: string) {
   throw new Error(last);
 }
 
+// ⭐ 29/11/2026 (שלומי): mode=calls. אותו לוג תנועות, לכל מכשיר בקריאת שירות פתוחה בלי ת. התקנה,
+// כדי ש"תאריך רכישת המכשיר" בטופס התיקון יתמלא. קריאה בלבד; כותב ל-service_calls.device_ship_date.
+async function calls(t0: number) {
+  const { data, error } = await sb.rpc("call_ship_date_candidates", { p_limit: 200 });
+  if (error) return Response.json({ error: error.message }, { status: 500 });
+  const serials = ((data ?? []) as { serial: string }[]).map((r) => r.serial)
+    .filter((s) => /^[A-Za-z0-9._\/ -]{1,40}$/.test(s));
+  const expand = encodeURIComponent("SERNTRANSENV_SUBFORM($select=CURDATE,DOCDES,LOGDOCNO)");
+  let rows: MoveRow[] = [];
+  for (let i = 0; i < serials.length; i += 15) {
+    const f = serials.slice(i, i + 15).map((s) => `SERNUM eq '${s.replace(/'/g, "''")}'`).join(" or ");
+    const j = await getJson(`/SERNUMBERS?$filter=${encodeURIComponent(f)}&$select=SERNUM&$expand=${expand}`);
+    rows = rows.concat(j.value ?? []);
+  }
+  const found = new Set(rows.map((r) => (r.SERNUM ?? "").trim()));
+  // מספר שלא נמצא בפריוריטי נרשם כנבדק (ship=null), כדי שלא יימשך שוב כל שעה.
+  const payload = [...lastMoves(rows).map((m) => ({ sn: m.sn, ship: m.ship })),
+    ...serials.filter((s) => !found.has(s)).map((s) => ({ sn: s, ship: null }))];
+  const { data: n, error: aErr } = await sb.rpc("call_apply_ship_dates", { p: payload });
+  if (aErr) return Response.json({ error: aErr.message, pulled: rows.length }, { status: 500 });
+  return Response.json({ ok: true, mode: "calls", serials: serials.length, found: found.size, updated: n, ms: Date.now() - t0 });
+}
+
 Deno.serve(async (req: Request) => {
   const denied = requireSecret(req);
   if (denied) return denied;
   const t0 = Date.now();
+  const body = await req.json().catch(() => ({})) as { mode?: string };
+  if (body?.mode === "calls") return await calls(t0);
   const { data: models, error: mErr } = await sb.from("cranes").select("model").limit(5000);
   if (mErr) return Response.json({ error: mErr.message }, { status: 500 });
   const parts = [...new Set((models ?? []).map((m) => String(m.model)).filter((m) => /^G\d{3}E?$/.test(m)))];

@@ -20,7 +20,10 @@ export interface FormSource {
   deviceName?: string | null;
   deviceDesc?: string | null;
   deviceSerial?: string | null;
+  /** ת. התקנה מפריוריטי, ואם ריק: המשלוח ללקוח האחרון של המכשיר (`stop_form_context`, 29/11/2026). */
   installDate?: string | null;
+  /** פתיחת הקריאה בפריוריטי = "תאריך פניית הזכאי לתיקון" (שלומי 29/11/2026). */
+  callOpened?: string | null;
   warrantyUntil?: string | null;
   faultDesc?: string | null;
   lines?: FormLine[];
@@ -91,6 +94,7 @@ export function buildContext(src: FormSource, driverName: string, now: Date = ne
     deviceDesc: src.deviceDesc ?? items,
     deviceSerial: src.deviceSerial ?? lines[0]?.serial ?? '',
     installDate: toDateInput(src.installDate),
+    requestDate: toDateInput(src.callOpened),
     warrantyUntil: toDateInput(src.warrantyUntil),
     underWarranty: underWarrantyOf(src.warrantyUntil, now),
     faultDesc: src.faultDesc ?? '',
