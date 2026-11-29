@@ -234,7 +234,7 @@ create or replace function public.service_call_lights()
  set search_path to 'public'
 as $function$
   with oc as (
-    select sc.id, sc.created_at, sc.call_type, sc.customer_number
+    select sc.id, sc.created_at, sc.call_type, sc.customer_number, sc.priority_call_id
       from public.service_calls sc
      where (select public.is_office_staff()) is true
        and sc.archived_at is null
@@ -278,6 +278,8 @@ as $function$
          case
            when oc.call_type = 'פרונטלית' then 'yellow'
            when t.status = 'not_completed' and t.resolution_kind = 'follow_up' then 'orange'
+           -- 29/11/2026: קריאה שנפתחה ממסך המנופים היא בדיקה יזומה, אין תמונה לחכות לה (עמי).
+           when exists (select 1 from public.crane_call_requests r where r.docno = oc.priority_call_id) then 'green'
            when coalesce(md.images, 0) + coalesce(md.videos, 0) > 0 or e.id is not null or g.service_call_id is not null then 'green'
            else 'red'
          end,

@@ -99,10 +99,17 @@ async function processOne(r: Req): Promise<void> {
     await finish(r.id, { state: "done", docno: existing.docno, steps, error: null, reused: true });
     return;
   }
-  // 2. הכותרת: בדיוק ארבעת השדות שאילונה מקלידה. ניסיון אחד בלבד.
-  // 🔴 26/11: עם TECHNICIANLOGIN בכותרת פריוריטי דחתה "יש למלא את שם איש הקשר שפתח את הקריאה",
-  //    ו-NAME מקבל רק איש קשר קיים בכרטיס (ללקוחות האלה אין). "לטיפול" נכתב ב-PATCH אחרי היצירה.
-  const header = { CUSTNAME: r.custname, SERNUM: r.device_number, CALLTYPECODE: "טלפונית", SERVTCODE: "000" };
+  // 2. הכותרת: מה שהמשרד מקליד. ניסיון אחד בלבד.
+  // 🔴 29/11: "יש למלא את שם איש הקשר שפתח את הקריאה" = חוק עסקי 323, "קו רוחב" (GPSX) ריק.
+  //    המשרד כותב שם את הפונה (הקופה) וב"קו אורך" (GPSY) את הטלפון. לא NAME (איש קשר מהכרטיס).
+  //    "לטיפול" נכתב ב-PATCH אחרי היצירה.
+  const { data: who } = await sb.rpc("crane_call_caller", { p_custname: r.custname });
+  const caller = String((who as { caller?: string } | null)?.caller ?? "ר.שעל").slice(0, 20);
+  const phone = String((who as { phone?: string } | null)?.phone ?? "").slice(0, 20);
+  const header: Record<string, string> = {
+    CUSTNAME: r.custname, SERNUM: r.device_number, CALLTYPECODE: "טלפונית", SERVTCODE: "000", GPSX: caller,
+  };
+  if (phone) header.GPSY = phone;
   let h: Resp;
   try {
     h = await call(`${PRIORITY}/DOCUMENTS_Q`, { method: "POST", body: JSON.stringify(header) });

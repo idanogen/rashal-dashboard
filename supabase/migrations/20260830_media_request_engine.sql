@@ -227,7 +227,10 @@ begin
     and c.updated_at >= cfg.activated_from
     -- קריאה בת חודשים שרק נערכה אינה "נפתחה לך קריאת שירות".
     and c.created_at >= now() - make_interval(days => cfg.max_call_age_days)
-    and not exists (select 1 from public.media_requests m where m.service_call_id = c.id);
+    and not exists (select 1 from public.media_requests m where m.service_call_id = c.id)
+    -- 29/11/2026: קריאה שנפתחה ממסך המנופים היא בדיקה יזומה (קוד 123), אין תקלה לצלם.
+    -- לא שולחים ללקוח בקשת תמונה (crane_call_requests, 20261126).
+    and not exists (select 1 from public.crane_call_requests r where r.docno = c.priority_call_id);
 
   if p_commit then
     insert into public.media_requests
