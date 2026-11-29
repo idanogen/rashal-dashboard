@@ -48,3 +48,16 @@ test('הסנכרון מושך את המשלם בקריאה ובהזמנה', () =
   assert.match(inbox, /payer_fund: s\(r\.TOPP_PAYCUSTDES\)/);
   assert.match(inbox, /payer_fund: s\(r\.MARK_PAYCUSTDES\)/);
 });
+
+// 🔴 29/11/2026: `fund_label` במסד (20261110_stop_health_fund.sql) הוא עותק מכוון של
+// `healthFundKey`. הבדיקה קוראת את שני קבצי המקור ומשווה את מילות ההתאמה ואת הסדר.
+test('fund_label במסד = healthFundKey בקוד: אותן מילים, אותו סדר', () => {
+  const ts = readFileSync(new URL('../src/lib/health-fund.ts', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../supabase/migrations/20261110_stop_health_fund.sql', import.meta.url), 'utf8');
+  const tsBody = ts.slice(ts.indexOf('export function healthFundKey'), ts.indexOf('export function isHealthFundKey'));
+  const sqlBody = sql.slice(sql.indexOf('create or replace function public.fund_label'), sql.indexOf('create or replace function public.stop_health_fund'));
+  const tsWords = [...tsBody.matchAll(/includes\('([^']+)'\)/g)].map((m) => m[1]);
+  const sqlWords = [...sqlBody.matchAll(/like '%([^%']+)%'/g)].map((m) => m[1]);
+  assert.ok(tsWords.length >= 8, 'לא נמצאו מילים בקוד');
+  assert.deepEqual(sqlWords, tsWords);
+});
