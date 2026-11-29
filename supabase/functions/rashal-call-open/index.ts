@@ -87,7 +87,9 @@ async function finish(id: number, patch: Record<string, unknown>) {
 }
 
 async function refreshOurCopy(docno: string) {
-  const { data: secret } = await sb.rpc("sync_secret");
+  // 🔴 29/11: rpc("sync_secret") חזר ריק ו-rashal-sync ענה 401 (SC2604349, SC2604350 לא נמשכו).
+  //    זה אותו סוד שהפונקציה הזו בודקת בכניסה, והוא כבר בסביבה.
+  const secret = Deno.env.get("PRIORITY_SYNC_SECRET") ?? "";
   await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/rashal-sync`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-sync-secret": String(secret ?? ""),
