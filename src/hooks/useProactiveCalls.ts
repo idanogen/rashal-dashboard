@@ -10,8 +10,12 @@ export function useProactiveCallIds() {
   return useQuery({
     queryKey: ['proactive-call-ids'],
     queryFn: async (): Promise<Set<string>> => {
+      // 🔴 רק בקשה שיצרה את הקריאה (reused = מצאה קריאה פתוחה, אולי תקלה אמיתית),
+      //    ו-90 יום אחורה: רשימה ארוכה ב-in() נופלת על אורך ה-URL והתג נעלם בשקט.
+      const since = new Date(Date.now() - 90 * 86_400_000).toISOString();
       const { data: reqs, error } = await supabase.from('crane_call_requests')
-        .select('docno').eq('state', 'done').not('docno', 'is', null).limit(1000);
+        .select('docno').eq('state', 'done').not('docno', 'is', null).not('reused', 'is', true)
+        .gte('created_at', since).limit(300);
       if (error) throw new Error(`crane_call_requests: ${error.message}`);
       const docnos = [...new Set((reqs ?? []).map((r) => String(r.docno)))];
       if (!docnos.length) return new Set();

@@ -112,8 +112,24 @@ async function processOne(r: Req): Promise<void> {
   //    המשרד כותב שם את הפונה (הקופה) וב"קו אורך" (GPSY) את הטלפון. לא NAME (איש קשר מהכרטיס).
   //    "לטיפול" נכתב ב-PATCH אחרי היצירה.
   const { data: who } = await sb.rpc("crane_call_caller", { p_custname: r.custname });
-  const caller = String((who as { caller?: string } | null)?.caller ?? "ר.שעל").slice(0, 20);
-  const phone = String((who as { phone?: string } | null)?.phone ?? "").slice(0, 20);
+  const w = (who ?? {}) as { caller?: string; phone?: string; source?: string };
+  let caller = String(w.caller ?? "ר.שעל").slice(0, 20);
+  let phone = String(w.phone ?? "").slice(0, 20);
+  // 🔴 29/11: בלי משלם ממסמך אמיתי, הקופה באה מהעותק שלנו של כרטיס הלקוח, שהיה ישן חודשים
+  //    (בן בסט: "משרד הבריאות" אצלנו, "כללית הנדסה" בפריוריטי). המשלם הוא שדה חיוב, ולכן קוראים חי.
+  if (w.source !== "document") {
+    const c = await call(`${PRIORITY}/CUSTOMERS('${encodeURIComponent(r.custname)}')?$select=CTYPENAME,PHONE`);
+    if (c.status !== 200) {
+      steps.push({ step: "customer_live", http: c.status, ok: false, note: priorityMessage(c.body) });
+      await finish(r.id, { state: "failed", steps, error: `קריאת כרטיס הלקוח מפריוריטי נכשלה: ${priorityMessage(c.body)}` });
+      return;
+    }
+    const cj = JSON.parse(c.body) as { CTYPENAME?: string; PHONE?: string };
+    const { data: label } = await sb.rpc("fund_label", { raw: cj.CTYPENAME ?? "" });
+    caller = String(label ?? cj.CTYPENAME ?? "ר.שעל").slice(0, 20);
+    if (cj.PHONE) phone = String(cj.PHONE).slice(0, 20);
+    steps.push({ step: "customer_live", http: 200, ok: true, note: cj.CTYPENAME ?? "" });
+  }
   const payer = PAYER_BY_FUND[caller];
   if (!payer) {
     steps.push({ step: "payer", ok: false, note: caller });

@@ -279,7 +279,7 @@ as $function$
            when oc.call_type = 'פרונטלית' then 'yellow'
            when t.status = 'not_completed' and t.resolution_kind = 'follow_up' then 'orange'
            -- 29/11/2026: קריאה שנפתחה ממסך המנופים היא בדיקה יזומה, אין תמונה לחכות לה (עמי).
-           when exists (select 1 from public.crane_call_requests r where r.docno = oc.priority_call_id) then 'green'
+           when exists (select 1 from public.crane_call_requests r where r.docno = oc.priority_call_id and r.reused is not true) then 'green'
            when coalesce(md.images, 0) + coalesce(md.videos, 0) > 0 or e.id is not null or g.service_call_id is not null then 'green'
            else 'red'
          end,

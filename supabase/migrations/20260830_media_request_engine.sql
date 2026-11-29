@@ -230,7 +230,8 @@ begin
     and not exists (select 1 from public.media_requests m where m.service_call_id = c.id)
     -- 29/11/2026: קריאה שנפתחה ממסך המנופים היא בדיקה יזומה (קוד 123), אין תקלה לצלם.
     -- לא שולחים ללקוח בקשת תמונה (crane_call_requests, 20261126).
-    and not exists (select 1 from public.crane_call_requests r where r.docno = c.priority_call_id);
+    -- רק קריאה שהבקשה יצרה. בקשה שמצאה קריאה פתוחה (reused) לא הופכת תקלה אמיתית לבדיקה.
+    and not exists (select 1 from public.crane_call_requests r where r.docno = c.priority_call_id and r.reused is not true);
 
   if p_commit then
     insert into public.media_requests
