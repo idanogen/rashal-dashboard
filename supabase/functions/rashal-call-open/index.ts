@@ -91,7 +91,9 @@ async function refreshOurCopy(docno: string) {
   await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/rashal-sync`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-sync-secret": String(secret ?? ""),
-      Authorization: `Bearer ${Deno.env.get("SUPABASE_ANON_KEY") ?? ""}` },
+      // 🔴 29/11: עם SUPABASE_ANON_KEY (לא מוגדר בפונקציה) המשיכה לא רצה, ו-SC2604349 לא נכנסה
+      //    אלינו; הדלתא לא תראה אותה שלוש שעות (חותמת UTC). מפתח השירות עובר את השער.
+      Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}` },
     body: JSON.stringify({ job: "refresh-calls", docnos: [docno] }),
   }).catch(() => undefined);
 }
