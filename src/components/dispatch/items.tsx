@@ -2,6 +2,7 @@ import { OrderDetailDialog } from '@/components/orders/OrderDetailDialog';
 import { recordFund } from '@/lib/health-fund';
 import { ServiceCallDetailDialog } from '@/components/service-calls/ServiceCallDetailDialog';
 import { Badge } from '@/components/ui/badge';
+import { ProactiveTag } from './ProactiveTag';
 import type { DispatchItemVM } from '@/components/dispatch/UnscheduledPanel';
 import type { NewCustomer } from '@/types/customer';
 import { isBareCustomer } from '@/types/customer';
@@ -115,7 +116,8 @@ export function buildServiceCallItems(
   /** פתיחת מה שהלקוח שלח (עידן, 15/09/2026: "אין לי במסך פה גישה לתמונות ולסרטונים"). */
   onOpenMedia?: (call: ServiceCall) => void,
   /** קריאות שיש להן טופס קריאה מהמייל (עידן, 19/10/2026: "שיהיה חיווי לקובץ"). */
-  docIds?: Set<string>
+  docIds?: Set<string>,
+  proactiveIds?: Set<string>
 ): DispatchItemVM[] {
   return calls.map((call) => {
     const mediaState = mediaStates?.get(call.id);
@@ -159,6 +161,7 @@ export function buildServiceCallItems(
     ),
     meta: (
       <>
+        {proactiveIds?.has(call.id) && <ProactiveTag />}
         {/* ⭐ "נהג כבר נגע" (עידן, 15/09/2026): מי ומתי, בכל צבע. */}
         {touch && (
           <p className="mt-1 flex flex-wrap gap-1">

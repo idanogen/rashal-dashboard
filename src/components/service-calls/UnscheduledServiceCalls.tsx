@@ -3,6 +3,7 @@ import { Wrench } from 'lucide-react';
 
 import { buildServiceCallItems } from '@/components/dispatch/items';
 import { useMediaRequests } from '@/hooks/useMediaRequests';
+import { useProactiveCallIds } from '@/hooks/useProactiveCalls';
 import { useServiceCallLights } from '@/hooks/useServiceCallLights';
 import {
   UnscheduledPanel,
@@ -95,6 +96,7 @@ export function UnscheduledServiceCalls({
   const { data: mediaStates } = useMediaRequests();
   // ⭐ רמזור קריאות השירות (עידן, 15/09/2026). כשהוא לא נטען המסך נראה כמו קודם.
   const { data: lights } = useServiceCallLights();
+  const { data: proactiveIds } = useProactiveCallIds();
   // חיווי "יש טופס קריאה" מהמייל (עידן, 19/10/2026: "שיהיה חיווי לקובץ").
   const { data: docsByCall } = useCallsWithDoc(calls.map((c) => c.id));
   const [greenCall, setGreenCall] = useState<ServiceCall | null>(null);
@@ -131,7 +133,8 @@ export function UnscheduledServiceCalls({
     const states = mediaStates && lastInbound
       ? new Map([...mediaStates].filter(([id, m]) => !(m.state === 'replied_no_media' && lastInbound.has(id))))
       : mediaStates;
-    const raw = buildServiceCallItems(calls, callZoneMap, groupSize, states, lights, setGreenCall, setMediaCall, docIds);
+    const raw = buildServiceCallItems(calls, callZoneMap, groupSize, states, lights, setGreenCall, setMediaCall, docIds,
+      proactiveIds);
     // רכש פתוח יוצא מהרשימה לרצועה של אלכס, וחלק שהגיע עולה לרצועה הירוקה למעלה.
     const buying: FollowupItem[] = [];
     const arrived: FollowupItem[] = [];
@@ -153,7 +156,7 @@ export function UnscheduledServiceCalls({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- onStartNudge נשען על startNudge.mutate שיציב
   }, [
     calls, callZoneMap, groupSize, mediaStates, lights, docsByCall, selectedLights, showOldRed, active, returnedInfo,
-    nudges, startNudge.isPending, startNudge.variables, lastInbound,
+    nudges, startNudge.isPending, startNudge.variables, lastInbound, proactiveIds,
   ]);
 
   const counts = useMemo(() => {
