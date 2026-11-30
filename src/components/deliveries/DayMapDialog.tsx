@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
+  DialogTitle,
 } from '@/components/ui/dialog';
 import {
   Navigation,
@@ -168,6 +169,8 @@ export function DayMapDialog({ open, onClose, date, stops, onOptimize }: DayMapD
         dir="rtl"
         aria-describedby={undefined}
       >
+        {/* כותרת לקורא מסך: Radix מתריע בקונסול בלי DialogTitle (אבירם, 22 פעמים בשבועיים) */}
+        <DialogTitle className="sr-only">מפת היום {formattedDate}</DialogTitle>
         {/* Header */}
         <div className="z-10 flex flex-shrink-0 items-center justify-between gap-2 border-b p-3">
           <div className="flex min-w-0 items-center gap-2">
