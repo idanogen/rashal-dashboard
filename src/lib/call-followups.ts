@@ -307,3 +307,24 @@ export function validateDecision(kind: FollowupKind | null, item: string): strin
   if (isBuy(kind) && !item.trim()) return 'צריך לכתוב מה להזמין';
   return null;
 }
+
+/** פעולה של אלכס על בקשת רכש (הדשבורד ואפליקציית הנייד, 01/12/2026). */
+export type PartsAction =
+  | { type: 'ordered'; eta: string | null; poNumber: string | null }
+  | { type: 'eta'; eta: string | null }
+  | { type: 'arrived' }
+  | { type: 'unavailable'; note: string };
+
+/**
+ * מה כל פעולה כותבת לשורה. מקור אחד לדשבורד ולאפליקציה (מסונכרן ב-sync-forms).
+ * זורק שגיאה בעברית כשחסרה סיבה ל"לא ניתן להשיג".
+ */
+export function partsActionPatch(action: PartsAction, me: { name: string }, nowIso: string): Record<string, unknown> {
+  if (action.type === 'ordered') {
+    return { status: 'ordered', eta: action.eta || null, po_number: action.poNumber?.trim() || null, ordered_at: nowIso, ordered_by_name: me.name };
+  }
+  if (action.type === 'eta') return { eta: action.eta || null };
+  if (action.type === 'arrived') return { status: 'arrived', arrived_at: nowIso, arrived_by_name: me.name };
+  if (!action.note.trim()) throw new Error('צריך לכתוב למה אי אפשר להשיג');
+  return { status: 'unavailable', unavailable_note: action.note.trim(), unavailable_at: nowIso, unavailable_by_name: me.name };
+}

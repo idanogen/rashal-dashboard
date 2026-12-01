@@ -111,3 +111,13 @@ test('בית מלאכה שתיקן בלי להזמין: "תוקן", ומיד ח�
   assert.equal(buyStatusLabel(ordered, TODAY).text, 'הגיע 26/11');
   assert.equal(buyStatusLabel(f({ kind: 'buy_warehouse', status: 'arrived', arrivedAt: '2026-11-26T09:40:00Z' }), TODAY).text, 'הגיע 26/11');
 });
+
+test('מה כל פעולה של אלכס כותבת (מקור אחד לדשבורד ולאפליקציה, 01/12/2026)', async () => {
+  const { partsActionPatch } = await import('../src/lib/call-followups.ts');
+  const now = '2026-12-01T10:00:00Z';
+  assert.deepEqual(partsActionPatch({ type: 'ordered', eta: '2026-12-04', poNumber: ' PO1 ' }, { name: 'אלכס' }, now),
+    { status: 'ordered', eta: '2026-12-04', po_number: 'PO1', ordered_at: now, ordered_by_name: 'אלכס' });
+  assert.deepEqual(partsActionPatch({ type: 'eta', eta: '' }, { name: 'אלכס' }, now), { eta: null });
+  assert.equal(partsActionPatch({ type: 'arrived' }, { name: 'אלכס' }, now).status, 'arrived');
+  assert.throws(() => partsActionPatch({ type: 'unavailable', note: '  ' }, { name: 'אלכס' }, now), /למה/);
+});

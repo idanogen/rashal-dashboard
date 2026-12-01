@@ -1,7 +1,9 @@
 import { supabase } from './supabase';
 import {
   kindForDesk,
+  partsActionPatch,
   rowToFollowup,
+  type PartsAction,
   type CallFollowup,
   type CallFollowupRow,
   type FollowupDesk,
@@ -82,26 +84,11 @@ export async function decideFollowup(input: DecisionInput, me: { id: string; nam
   return rowToFollowup(data as CallFollowupRow);
 }
 
-export type PartsAction =
-  | { type: 'ordered'; eta: string | null; poNumber: string | null }
-  | { type: 'eta'; eta: string | null }
-  | { type: 'arrived' }
-  | { type: 'unavailable'; note: string };
+export type { PartsAction };
 
-/** הפעולות של אלכס על בקשה. מחזיר את השורה המעודכנת או זורק שגיאה בעברית. */
+/** הפעולות של אלכס על בקשה. מה נכתב בכל פעולה: `partsActionPatch` (משותף לאפליקציה). */
 export async function applyPartsAction(id: string, action: PartsAction, me: { name: string }): Promise<CallFollowup> {
-  const now = new Date().toISOString();
-  let patch: Record<string, unknown>;
-  if (action.type === 'ordered') {
-    patch = { status: 'ordered', eta: action.eta || null, po_number: action.poNumber?.trim() || null, ordered_at: now, ordered_by_name: me.name };
-  } else if (action.type === 'eta') {
-    patch = { eta: action.eta || null };
-  } else if (action.type === 'arrived') {
-    patch = { status: 'arrived', arrived_at: now, arrived_by_name: me.name };
-  } else {
-    if (!action.note.trim()) throw new Error('צריך לכתוב למה אי אפשר להשיג');
-    patch = { status: 'unavailable', unavailable_note: action.note.trim(), unavailable_at: now, unavailable_by_name: me.name };
-  }
+  const patch = partsActionPatch(action, me, new Date().toISOString());
   const { data, error } = await supabase.from('call_followups').update(patch).eq('id', id).select().single();
   if (error) throw new Error(`call_followups: ${error.message}`);
   return rowToFollowup(data as CallFollowupRow);
