@@ -47,7 +47,6 @@ import { NewVersionBanner } from '@/components/NewVersionBar';
 import { OtherNumberDialog, SaveContactPrompt } from '@/components/wa/OtherNumberDialog';
 import { GlobalChatProvider } from '@/context/GlobalChatContext';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { CraneDetailDialog } from '@/components/inspections/CraneDetailDialog';
 import { MemoryRouter } from 'react-router-dom';
 import { DispatchPage } from '@/pages/DispatchPage';
 import { DispatchCard, UnscheduledPanel } from '@/components/dispatch/UnscheduledPanel';
@@ -1353,23 +1352,6 @@ if (view === 'tasks' || view === 'tasks-new') {
 
 /** צ'אט צוות (09/10/2026): `?view=staff-chat&to=avi`. "אני" = המשתמש הריק של התצוגה. */
 // שני איסופים לאותו לקוח, מנוף וכיסא (עמי, 22/10/2026).
-// כרטיס המנוף עם הכתובת מכרטיס הלקוח (01/12/2026), הנתונים מהצילום של עידן.
-if (view === 'crane-card') {
-  const crane = {
-    id: 'c1', deviceNumber: '17515057405', model: 'G175', customerIdNumber: '59126987', customerName: 'תם כוכבה',
-    customerType: 'כללית הנדסה', phone: '052-8082111', stickerNumber: '17515057405', installDate: '2016-06-23',
-    returnedAt: '2026-10-07', openedDate: '2015-06-22', warrantyStart: '2016-06-23', warrantyEnd: '2019-06-23',
-    createdAt: '2026-01-01', updatedAt: '2026-01-01',
-  } as unknown as Parameters<typeof CraneDetailDialog>[0]['crane'];
-  previewQc.setQueryData(['crane-address', '59126987'], 'שאול המלך 12 דירה 16 קומה 4, קרית אונו');
-  previewQc.setQueryData(['craneInspections', 'byCrane', 'c1'], []);
-  VIEWS['crane-card'] = (
-    <div dir="rtl" className="min-h-screen bg-slate-50">
-      <CraneDetailDialog open onOpenChange={() => {}} crane={crane} fieldInspections={[]} />
-    </div>
-  );
-}
-
 if (view === 'dup-alongside') {
   const existing = [{ id: 's1', pickupId: 'crane', sourceType: 'pickup', customerName: 'אליהו דהן', city: 'נתיבות', deliveryDate: '2026-10-22', driver: 'דוד חסידים', status: 'planned' }] as unknown as DupPreviewStop[];
   VIEWS['dup-alongside'] = (

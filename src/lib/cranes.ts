@@ -169,3 +169,18 @@ export async function fetchCraneAddress(customerIdNumber: string): Promise<strin
   const parts = [data?.address, data?.city].map((s) => (s ?? '').trim()).filter(Boolean);
   return parts.length ? parts.join(', ') : null;
 }
+
+/** עיר וכתובת לכל ת.ז. של לקוח מנוף, בבת אחת לכל המסך (חלוקה לאזורים, 01/12/2026). */
+export async function fetchCraneCities(idNumbers: string[]): Promise<Map<string, { address: string; city: string }>> {
+  const ids = [...new Set(idNumbers.filter(Boolean))];
+  const out = new Map<string, { address: string; city: string }>();
+  for (let i = 0; i < ids.length; i += 300) {
+    const { data, error } = await supabase
+      .from('priority_customers')
+      .select('custname,address,city')
+      .in('custname', ids.slice(i, i + 300));
+    if (error) throw new Error(`Supabase fetchCraneCities: ${error.message}`);
+    for (const r of data ?? []) out.set(String(r.custname), { address: (r.address ?? '').trim(), city: (r.city ?? '').trim() });
+  }
+  return out;
+}

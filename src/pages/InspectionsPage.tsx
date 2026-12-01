@@ -12,6 +12,9 @@ import { computeCraneStatus } from '@/lib/cranes';
 import { InspectionStatsCards } from '@/components/inspections/InspectionStatsCards';
 import { CustomerTypeFilter, type CustomerTypeKey } from '@/components/inspections/CustomerTypeFilter';
 import { CranesTable } from '@/components/inspections/CranesTable';
+import { FilterPill } from '@/components/inspections/FilterPill';
+import { ZoneFilter } from '@/components/deliveries/ZoneFilter';
+import { useCraneZones } from '@/hooks/useCraneZones';
 import { CraneDetailDialog } from '@/components/inspections/CraneDetailDialog';
 import { SyncDialog } from '@/components/inspections/SyncDialog';
 import { CraneCallButton } from '@/components/inspections/CraneCallButton';
@@ -67,6 +70,8 @@ export function InspectionsPage() {
    * ⭐ הנתון נקי לחלוטין: 2,055 מנופים, ובדיוק שני דגמים בטבלה.
    */
   const [modelFilter, setModelFilter] = useState<string>('all');
+  const [zones, setZones] = useState<string[]>([]);
+  const [zonesCollapsed, setZonesCollapsed] = useState(false);
   const [search, setSearch] = useState('');
   const [includeCancelled, setIncludeCancelled] = useState(false);
   const [selectedCrane, setSelectedCrane] = useState<Crane | null>(null);
@@ -107,6 +112,9 @@ export function InspectionsPage() {
     () => cranesWithStatus.filter((r) => includeCancelled || !r.crane.cancelledAt),
     [cranesWithStatus, includeCancelled]
   );
+
+  // אזור לכל מנוף, מהעיר בכרטיס הלקוח בפריוריטי (עידן 01/12/2026)
+  const zoneOf = useCraneZones(visibleCranes.map((r) => r.crane));
 
   // Count by customer type (for tabs)
   const countByType = useMemo(() => {
@@ -152,6 +160,8 @@ export function InspectionsPage() {
       if (urgencyFilter !== 'all' && status.urgency !== urgencyFilter) return false;
       // דגם
       if (modelFilter !== 'all' && (crane.model ?? '') !== modelFilter) return false;
+      // אזור
+      if (zones.length && !zones.includes(zoneOf.get(crane.id) ?? '')) return false;
       // Search
       if (q) {
         const hay =
@@ -166,7 +176,18 @@ export function InspectionsPage() {
       }
       return true;
     });
-  }, [visibleCranes, customerType, urgencyFilter, modelFilter, search]);
+  }, [visibleCranes, customerType, urgencyFilter, modelFilter, search, zones, zoneOf]);
+
+  const countByZone = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const { crane } of visibleCranes) {
+      if (customerType !== 'הכל' && (customerType === 'אחר'
+        ? MAIN_CUSTOMER_TYPES.has(crane.customerType ?? '') : crane.customerType !== customerType)) continue;
+      const z = zoneOf.get(crane.id);
+      if (z) m.set(z, (m.get(z) ?? 0) + 1);
+    }
+    return m;
+  }, [visibleCranes, customerType, zoneOf]);
 
   // Stats for cards (based on currently-selected customer type)
   const stats = useMemo(() => {
@@ -303,6 +324,15 @@ export function InspectionsPage() {
       {/* Stats */}
       <InspectionStatsCards {...stats} />
 
+      <ZoneFilter
+        selectedZones={zones}
+        onZoneToggle={(id) => setZones((z) => (z.includes(id) ? z.filter((x) => x !== id) : [...z, id]))}
+        onClearAll={() => setZones([])}
+        orderCountByZone={countByZone}
+        collapsed={zonesCollapsed}
+        onToggleCollapse={() => setZonesCollapsed((c) => !c)}
+      />
+
       {/* Filter + search row */}
       <div className="flex flex-wrap items-center gap-2 rounded-md border bg-card p-3">
         {/* ⭐ **בורר הדגמים נגזר מהנתונים ואינו רשימה קשיחה.** דגם חדש
@@ -355,30 +385,6 @@ export function InspectionsPage() {
       />
       <SyncDialog open={syncOpen} onOpenChange={setSyncOpen} />
     </div>
-  );
-}
-
-function FilterPill({
-  children,
-  active,
-  onClick,
-  tone,
-}: {
-  children: React.ReactNode;
-  active: boolean;
-  onClick: () => void;
-  tone?: 'red' | 'amber';
-}) {
-  const base = 'rounded px-2 py-1 font-medium transition-colors';
-  if (active) {
-    if (tone === 'red') return <button onClick={onClick} className={`${base} bg-red-100 text-red-800`}>{children}</button>;
-    if (tone === 'amber') return <button onClick={onClick} className={`${base} bg-amber-100 text-amber-800`}>{children}</button>;
-    return <button onClick={onClick} className={`${base} bg-primary text-primary-foreground`}>{children}</button>;
-  }
-  return (
-    <button onClick={onClick} className={`${base} bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground`}>
-      {children}
-    </button>
   );
 }
 
