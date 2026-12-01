@@ -16,6 +16,8 @@ export interface StopInfoCounts {
   images: number;
   videos: number;
   texts: number;
+  /** קריאה שנפתחה ממסך המנופים (בדיקה יזומה, 01/12/2026). */
+  proactive?: boolean;
 }
 
 export interface CallMedia {
@@ -131,6 +133,7 @@ export function parseCounts(rows: unknown): Record<string, StopInfoCounts> {
       images: Number(r.images) || 0,
       videos: Number(r.videos) || 0,
       texts: Number(r.texts) || 0,
+      proactive: r.proactive === true,
     };
   }
   return out;
@@ -233,17 +236,18 @@ export function parseCallInfo(raw: unknown): CallInfo | null {
 
 /** יש מה לראות: תאור, קובץ או משהו שהלקוח כתב. */
 export function hasCallInfo(c: StopInfoCounts | null | undefined): boolean {
-  return !!c && (c.hasFault || c.images > 0 || c.videos > 0 || c.texts > 0);
+  return !!c && (c.hasFault || c.images > 0 || c.videos > 0 || c.texts > 0 || c.proactive === true);
 }
 
-/** "📋 תאור תקלה · 📷 5 תמונות · ▶ סרטון". ריק כשאין כלום. */
+/** "🔎 בדיקה יזומה · 📋 תאור תקלה · 📷 5 תמונות · ▶ סרטון". ריק כשאין כלום. */
 export function infoChipLabel(c: StopInfoCounts | null | undefined): string {
   if (!c) return '';
   const parts: string[] = [];
+  if (c.proactive) parts.push('🔎 בדיקה יזומה');
   if (c.hasFault) parts.push('📋 תאור תקלה');
   if (c.images > 0) parts.push(c.images === 1 ? '📷 תמונה' : `📷 ${c.images} תמונות`);
   if (c.videos > 0) parts.push(c.videos === 1 ? '▶ סרטון' : `▶ ${c.videos} סרטונים`);
-  if (!parts.length && c.texts > 0) parts.push('💬 הודעות מהלקוח');
+  if (!parts.some((x) => !x.startsWith('🔎')) && c.texts > 0) parts.push('💬 הודעות מהלקוח');
   return parts.join(' · ');
 }
 

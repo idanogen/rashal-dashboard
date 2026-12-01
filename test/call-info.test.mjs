@@ -172,3 +172,15 @@ test('בדיקה יזומה: רק true מהמסד מסמן את הקריאה (ע
   const text = parseCallInfo({ stop_id: 's', call: { id: 'c', proactive: 'true' } });
   assert.equal(text.call.proactive, false);
 });
+
+test('בדיקה יזומה על כרטיס העצירה: ראשונה בשורה, ופותחת כרטיס גם בלי תקלה', () => {
+  const counts = parseCounts([
+    { stop_id: 'p', has_fault: true, images: 0, videos: 0, texts: 0, proactive: true },
+    { stop_id: 'q', has_fault: false, images: 0, videos: 0, texts: 2, proactive: true },
+    { stop_id: 'r', has_fault: false, images: 0, videos: 0, texts: 0, proactive: true },
+  ]);
+  assert.equal(infoChipLabel(counts.p), '🔎 בדיקה יזומה · 📋 תאור תקלה');
+  assert.equal(infoChipLabel(counts.q), '🔎 בדיקה יזומה · 💬 הודעות מהלקוח');
+  assert.equal(hasCallInfo(counts.r), true);
+  assert.equal(infoChipLabel(counts.r), '🔎 בדיקה יזומה');
+});

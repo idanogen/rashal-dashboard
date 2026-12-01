@@ -161,13 +161,16 @@ revoke all on function public.service_call_info(uuid) from public, anon;
 grant execute on function public.service_call_info(uuid) to authenticated;
 
 -- ─── "יש מה לראות" לכל העצירות במסך ──────────────────────────────────────
+-- 01/12/2026 (עידן): עמודה proactive, תג "בדיקה יזומה" על כרטיס העצירה ברשימה.
+-- שינוי עמודות החזרה מחייב drop; ההרשאות מוחזרות מתחת לפונקציה.
+drop function if exists public.stops_call_info_counts(uuid[]);
 create or replace function public.stops_call_info_counts(p_stop_ids uuid[])
-returns table (stop_id uuid, has_fault boolean, images int, videos int, texts int)
+returns table (stop_id uuid, has_fault boolean, images int, videos int, texts int, proactive boolean)
 language sql stable security definer
 set search_path = public
 as $$
   with visible as (
-    select cs.id, cs.service_call_id, sc.fault_text
+    select cs.id, cs.service_call_id, sc.fault_text, sc.priority_call_id
       from public.calendar_stops cs
       join public.service_calls sc on sc.id = cs.service_call_id
      where cs.id = any(p_stop_ids)
@@ -186,7 +189,8 @@ as $$
          (select count(*)::int
             from public.call_customer_inbound(v.service_call_id) i
            where nullif(btrim(coalesce(i.body, '')), '') is not null
-             and not i.is_button_reply)
+             and not i.is_button_reply),
+         public.call_is_proactive(v.priority_call_id)
     from visible v
     left join lateral (
       select t.a
@@ -194,7 +198,7 @@ as $$
              jsonb_array_elements(i.attachments) t(a)
        where t.a ? 'stored_path'
     ) a on true
-   group by v.id, v.service_call_id, v.fault_text;
+   group by v.id, v.service_call_id, v.fault_text, v.priority_call_id;
 $$;
 
 revoke all on function public.stops_call_info_counts(uuid[]) from public, anon;

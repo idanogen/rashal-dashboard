@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FundBadge } from '@/components/dispatch/FundBadge';
+import { ProactiveTag } from '@/components/dispatch/ProactiveTag';
+import { useProactiveCallIds } from '@/hooks/useProactiveCalls';
 import confetti from 'canvas-confetti';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -40,6 +42,9 @@ export interface StopCardProps {
 export function CalendarStopCard({ stop, delivery, onRemove, onResolve, onCoordinate, onMoveStop, onOpenInfo, onEditDetails, hasDoc, docs }: StopCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const prevCoordRef = useRef<typeof stop.coordinationStatus>(stop.coordinationStatus);
+  // 01/12/2026 (עידן): קריאה שנפתחה ממסך המנופים מסומנת גם אחרי השיבוץ.
+  const { data: proactiveIds } = useProactiveCallIds();
+  const isProactive = stop.sourceType === 'service' && !!stop.sourceId && !!proactiveIds?.has(stop.sourceId);
 
   // Confetti + flash when status transitions to customer_confirmed
   useEffect(() => {
@@ -267,6 +272,7 @@ export function CalendarStopCard({ stop, delivery, onRemove, onResolve, onCoordi
         )}
       </div>
 
+      {isProactive && <div className="-mt-1 mb-1.5"><ProactiveTag /></div>}
       <StopCardContact stop={stop} isResolved={isResolved} onEditDetails={onEditDetails} />
 
       {openInfo && (
