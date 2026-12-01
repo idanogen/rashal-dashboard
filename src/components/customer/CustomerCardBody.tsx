@@ -145,7 +145,7 @@ export function CustomerCardBody({
       </div>
 
       {/* ── במבט אחד ── */}
-      <div className={`grid gap-2 ${page ? 'grid-cols-4' : 'grid-cols-2'}`}>
+      <div className={`grid gap-2 ${page ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2'}`}>
         <Glance label="קריאות שירות" value={calls ? calls.length : callsQ.isLoading ? '…' : data.counts?.calls ?? 0} wide={page} />
         <Glance label="פתוח עכשיו" value={openNow} wide={page} />
         <Glance label="ביקור אחרון" value={lastVisit ? day(lastVisit.at) : 'אין'} wide={page} />
@@ -221,7 +221,7 @@ export function CustomerCardBody({
           loading={callsQ.isLoading}
           error={callsQ.error instanceof Error ? callsQ.error : null}
           customer={c}
-          focus={focus}
+          focus={focusRef}
         />
       )}
       {tab === 'docs' && (
