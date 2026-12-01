@@ -100,7 +100,8 @@ test('אספקה: מה לספק, בלי "השתתפות עצמית" ובלי ש�
 
 test('איסוף: שורות עם סיבת החזרה ומקור, ולאן', () => {
   const info = parseCallInfo({
-    stop_id: 's2', call: null, media: [], texts: [], office_note: { user_name: 'עמי גז', content: 'לאסוף גם את המטען', at: '2026-10-08T07:00:00Z' }, media_request: null,
+    stop_id: 's2', call: null, media: [], texts: [], media_request: null,
+    office_note: { user_name: 'עמי גז', content: 'לאסוף גם את המטען', at: '2026-10-08T07:00:00Z' },
     pickup: {
       id: 'p1', docno: 'PK123', pickup_status: 'ממתין לתאום', to_warehouse: 'מחסן ראשי', total_qty: '3',
       lines: [
@@ -160,4 +161,14 @@ test('טופס הקריאה: נקרא מהמטען, וחסר = null בלי לה�
   // טופס בלי נתיב PDF אינו טופס.
   const broken = parseCallInfo({ stop_id: 's7', call: { id: 'c7' }, media: [], texts: [], doc: { docno: 'SC1' } });
   assert.equal(broken.doc, null);
+});
+
+test('בדיקה יזומה: רק true מהמסד מסמן את הקריאה (עידן 01/12/2026)', () => {
+  const raw = { stop_id: 's', call: { id: 'c', docno: 'SC2604349', proactive: true } };
+  const yes = parseCallInfo(raw);
+  assert.equal(yes.call.proactive, true);
+  const old = parseCallInfo({ stop_id: 's', call: { id: 'c', docno: 'SC1' } });
+  assert.equal(old.call.proactive, false, 'מסד בלי השדה = לא יזומה');
+  const text = parseCallInfo({ stop_id: 's', call: { id: 'c', proactive: 'true' } });
+  assert.equal(text.call.proactive, false);
 });

@@ -182,7 +182,10 @@ begin
       'device_desc', v_call.device_desc,
       'device_serial', v_call.device_serial,
       'warranty_until', v_call.warranty_until,
-      'service_type', v_call.service_type
+      'service_type', v_call.service_type,
+      -- 01/12/2026 (עידן): קריאה שנפתחה ממסך המנופים מסומנת "בדיקה יזומה" בכרטיס,
+      -- אצל הסדרן ובאפליקציה. הכלל ב-call_is_proactive (20261201_call_info_proactive.sql).
+      'proactive', public.call_is_proactive(v_call.priority_call_id)
     ),
     'media', v_media,
     'texts', v_texts,

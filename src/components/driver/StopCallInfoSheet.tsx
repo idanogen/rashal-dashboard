@@ -92,6 +92,14 @@ export function StopCallInfoSheet({ stop, call: serviceCall, calendarStop, open,
               <span className={`rounded px-1.5 font-semibold ${KIND_BADGE[kind]}`}>
                 {infoKindLabel(kind)}{docno && <> <bdi>{docno}</bdi></>}
               </span>
+              {call?.proactive && (
+                <span
+                  className="rounded border border-sky-200 bg-sky-50 px-1.5 font-bold text-sky-800"
+                  title="נפתחה ממסך המנופים: ביקורת תקופתית (קוד 123), לא תקלה"
+                >
+                  🔎 בדיקה יזומה
+                </span>
+              )}
               {(city || window) && (
                 <span className="rounded bg-slate-100 px-1.5 text-slate-600">
                   {city}

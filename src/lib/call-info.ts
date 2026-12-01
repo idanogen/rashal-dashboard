@@ -105,6 +105,8 @@ export interface CallInfo {
     deviceSerial?: string;
     warrantyUntil?: string;
     serviceType?: string;
+    /** נפתחה ממסך המנופים: בדיקה יזומה, לא תקלה (call_is_proactive במסד, עידן 01/12/2026). */
+    proactive?: boolean;
   } | null;
   media: CallMedia[];
   texts: CallText[];
@@ -194,6 +196,7 @@ export function parseCallInfo(raw: unknown): CallInfo | null {
           deviceSerial: str(c.device_serial),
           warrantyUntil: str(c.warranty_until),
           serviceType: str(c.service_type),
+          proactive: c.proactive === true,
         }
       : null,
     media: (Array.isArray(r.media) ? (r.media as Raw[]) : [])
