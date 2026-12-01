@@ -65,3 +65,19 @@ test('חיפוש בבדיקות הטכנאים: שם בכל סדר, טכנאי, 
   assert.equal(matchesFieldSearch(f, '175-160'), true);
   assert.equal(matchesFieldSearch(f, 'כהן'), false);
 });
+
+test('בדיקות שבוצעו לפי קופה וטווח (עמי 01/12: בדיקות כללית לחיוב)', async () => {
+  const { filterDone, inspectionFund, FUND_UNKNOWN } = await import('../src/lib/field-inspections.ts');
+  const funds = new Map([['17516057934', 'כללית הנדסה'], ['999', 'מכבי']]);
+  const f = (over) => rowToFieldInspection(row(over));
+  const list = [
+    f({ id: 'a', crane_serial: '175 16057934', submitted_at: '2026-11-20T10:00:00Z' }),
+    f({ id: 'b', crane_serial: '999', submitted_at: '2026-11-25T10:00:00Z' }),
+    f({ id: 'c', crane_serial: '123', submitted_at: '2026-11-26T10:00:00Z' }),
+  ];
+  assert.equal(inspectionFund(list[2], funds), FUND_UNKNOWN);
+  assert.deepEqual(filterDone(list, funds, { funds: ['כללית הנדסה'] }).map((x) => x.id), ['a']);
+  assert.deepEqual(filterDone(list, funds, { funds: [], from: '2026-11-25', to: '2026-11-25' }).map((x) => x.id), ['b']);
+  assert.deepEqual(filterDone(list, funds, { funds: [FUND_UNKNOWN, 'מכבי'] }).map((x) => x.id), ['b', 'c']);
+  assert.equal(rowToFieldInspection(row({ service_calls: { priority_call_id: 'SC2603796' } })).callDocno, 'SC2603796');
+});

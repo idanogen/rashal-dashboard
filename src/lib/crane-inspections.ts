@@ -105,17 +105,20 @@ export async function deleteInspection(id: string): Promise<void> {
  * בדיקות הטכנאים מהשטח (`crane_forms`, מנוף וכיסא ממונע). מעומד בדפים של 1,000
  * כי זו תקרת PostgREST, ומספר שנחתך היה מציג פחות בדיקות ממה שנעשו.
  */
+const FIELD_SELECT = 'id, form_type, crane_serial, customer_name, customer_number, technician_name, verdict, notes, '
+  + 'submitted_at, created_at, stop_id, service_call_id, service_calls(priority_call_id)';
+
 export async function fetchFieldInspections(): Promise<FieldInspection[]> {
   const out: FieldInspection[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase
       .from('crane_forms')
-      .select('id, form_type, crane_serial, customer_name, technician_name, verdict, notes, submitted_at, created_at, stop_id, service_call_id')
+      .select(FIELD_SELECT)
       .in('form_type', ['inspection', 'chair_inspection'])
       .order('created_at', { ascending: false })
       .range(from, from + 999);
     if (error) throw new Error(`Supabase fetchFieldInspections: ${error.message}`);
-    out.push(...(data as FieldInspectionRow[]).map(rowToFieldInspection));
+    out.push(...(data as unknown as FieldInspectionRow[]).map(rowToFieldInspection));
     if ((data ?? []).length < 1000) return out;
   }
 }

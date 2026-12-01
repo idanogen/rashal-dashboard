@@ -102,11 +102,6 @@ export function InspectionsPage() {
     }));
   }, [cranesQ.data, inspectionsQ.data, fieldBySerial]);
 
-  const knownSerials = useMemo(
-    () => new Set((cranesQ.data ?? []).map((c) => serialKey(c.deviceNumber))),
-    [cranesQ.data]
-  );
-
   // Apply "include cancelled" toggle
   const visibleCranes = useMemo(
     () => cranesWithStatus.filter((r) => includeCancelled || !r.crane.cancelledAt),
@@ -281,7 +276,7 @@ export function InspectionsPage() {
 
       <RecentFieldInspections
         list={fieldQ.data ?? []}
-        knownSerials={knownSerials}
+        cranes={cranesQ.data ?? []}
         isLoading={fieldQ.isLoading}
         error={fieldQ.error}
         asOf={fieldQ.dataUpdatedAt}

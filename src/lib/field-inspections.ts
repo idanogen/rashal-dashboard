@@ -23,6 +23,9 @@ export interface FieldInspection {
   submittedAt: string;
   stopId: string | null;
   serviceCallId: string | null;
+  /** 01/12/2026: מספר הלקוח ומספר הקריאה, לייצוא החיוב לקופה. */
+  customerNumber?: string | null;
+  callDocno?: string | null;
 }
 
 export interface FieldInspectionRow {
@@ -37,6 +40,9 @@ export interface FieldInspectionRow {
   created_at: string;
   stop_id: string | null;
   service_call_id: string | null;
+  customer_number?: string | null;
+  /** PostgREST מחזיר אובייקט ליחס רבים-לאחד; הטיפוס שלו אומר מערך, ולכן שניהם. */
+  service_calls?: { priority_call_id: string | null } | { priority_call_id: string | null }[] | null;
 }
 
 export function rowToFieldInspection(r: FieldInspectionRow): FieldInspection {
@@ -51,6 +57,8 @@ export function rowToFieldInspection(r: FieldInspectionRow): FieldInspection {
     submittedAt: r.submitted_at ?? r.created_at,
     stopId: r.stop_id,
     serviceCallId: r.service_call_id,
+    customerNumber: r.customer_number ?? null,
+    callDocno: (Array.isArray(r.service_calls) ? r.service_calls[0] : r.service_calls)?.priority_call_id ?? null,
   };
 }
 
@@ -117,4 +125,34 @@ export function matchesFieldSearch(f: FieldInspection, query: string): boolean {
   const hay = [f.customerName, f.technician, f.notes, f.craneSerial].join(' ').toLowerCase();
   const serial = serialKey(f.craneSerial).toLowerCase();
   return words.every((w) => hay.includes(w) || (serialKey(w) !== '' && serial.includes(serialKey(w))));
+}
+
+/**
+ * הקופה של בדיקת מנוף (עמי ועידן, 01/12/2026: "בדיקות יזומות של כללית שבוצעו", אבירם פותח
+ * אותן בפורטל לחיוב). הקופה היא סוג הלקוח של המנוף במאגר, לפי המספר הסידורי, כמו בלשוניות
+ * של המסך. בדיקה שהמנוף שלה לא במאגר מקבלת "לא ידוע", ולא נעלמת מהרשימה.
+ */
+export const FUND_UNKNOWN = 'לא ידוע';
+
+export function inspectionFund(f: FieldInspection, fundBySerial: Map<string, string>): string {
+  return fundBySerial.get(serialKey(f.craneSerial)) || FUND_UNKNOWN;
+}
+
+export interface DoneFilter {
+  /** ריק = כל הקופות */
+  funds: string[];
+  /** YYYY-MM-DD מקומי, כולל */
+  from?: string | null;
+  to?: string | null;
+}
+
+/** בדיקות לפי קופה וטווח תאריכים (לפי היום המקומי של ההגשה, כולל שני הקצוות). */
+export function filterDone(list: FieldInspection[], fundBySerial: Map<string, string>, flt: DoneFilter): FieldInspection[] {
+  return list.filter((f) => {
+    if (flt.funds.length && !flt.funds.includes(inspectionFund(f, fundBySerial))) return false;
+    const day = localDay(f.submittedAt);
+    if (flt.from && day < flt.from) return false;
+    if (flt.to && day > flt.to) return false;
+    return true;
+  });
 }
