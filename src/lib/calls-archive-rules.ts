@@ -33,8 +33,15 @@ export interface ArchivedCallRow {
   archived_reason: string | null;
 }
 
-/** המסנן של השליפה (PostgREST `or`): רק הכלל והניקוי של 18/11. */
-export const ARCHIVE_SCREEN_FILTER = 'archived_reason.like.rule:*,archived_reason.like.cleanup-20261118*';
+/**
+ * "העבר לארכיון" ידני מהדשבורד (עידן 01/12/2026). מסתיר בדשבורד בלבד, הקריאה נשארת
+ * פתוחה בפריוריטי. הכלל במסד מחזיר רק rule:/cleanup, ולכן ידני נשאר עד החזרה ידנית.
+ */
+export const CALL_ARCHIVE_MANUAL = 'manual';
+
+/** המסנן של השליפה (PostgREST `or`): הכלל והניקוי של 18/11, והעברה ידנית. */
+export const ARCHIVE_SCREEN_FILTER =
+  'archived_reason.like.rule:*,archived_reason.like.cleanup-20261118*,archived_reason.eq.' + CALL_ARCHIVE_MANUAL;
 
 export function rowToArchivedCall(r: ArchivedCallRow): ArchivedCall {
   return {
@@ -56,6 +63,7 @@ export function archiveReasonLabel(reason: string, priorityStatus: string | null
   if (reason === 'cleanup-20261118:no-sc') return 'בלי מספר קריאה (מערכת קודמת)';
   if (reason === 'cleanup-20261118:legacy') return 'קריאה ישנה שלא שובצה אצלנו';
   if (reason === 'cleanup-20261118:dup') return 'כפיל';
+  if (reason === CALL_ARCHIVE_MANUAL) return 'הועברה ידנית (פתוחה בפריוריטי)';
   if (reason === 'cleanup-20261118:status' || reason.startsWith('rule:')) {
     return `סטטוס בפריוריטי: ${priorityStatus ?? reason.slice('rule:'.length)}`;
   }

@@ -21,6 +21,7 @@ import {
 import type { ServiceCall } from '@/types/service-call';
 import { CustomerCardButton } from '@/components/customer/CustomerCardSheet';
 import { OrderChatButton } from '@/components/OrderChatButton';
+import { ServiceCallArchiveButton } from './ServiceCallArchiveButton';
 import { getDaysSinceCreated, getDaysColor } from '@/lib/utils';
 
 interface ServiceCallDetailDialogProps {
@@ -224,7 +225,10 @@ export function ServiceCallDetailDialog({ call, open, onClose }: ServiceCallDeta
 
           {/* פעולות */}
           <div className="flex items-center justify-end gap-2 border-t pt-3">
-            <span className="me-auto text-xs text-muted-foreground">היסטוריה ושיחה:</span>
+            <span className="me-auto">
+              <ServiceCallArchiveButton callId={call.id} label={`הקריאה של ${call.customerName}`} onDone={onClose} />
+            </span>
+            <span className="text-xs text-muted-foreground">היסטוריה ושיחה:</span>
             <CustomerCardButton customerNumber={call.customerNumber} phone={call.phone} name={call.customerName} />
             <OrderChatButton
               size="md"

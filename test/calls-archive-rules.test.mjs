@@ -36,3 +36,12 @@ test('המסך והמיגרציה מדברים על אותן סיבות ארכי
   assert.match(ARCHIVE_SCREEN_FILTER, /rule:\*/);
   assert.match(ARCHIVE_SCREEN_FILTER, /cleanup-20261118\*/);
 });
+
+test('העברה ידנית (עידן 01/12/2026): מופיעה במסך הארכיון, והכלל במסד לא מחזיר אותה לבד', async () => {
+  const { CALL_ARCHIVE_MANUAL } = await import('../src/lib/calls-archive-rules.ts');
+  assert.match(ARCHIVE_SCREEN_FILTER, new RegExp(`archived_reason\\.eq\\.${CALL_ARCHIVE_MANUAL}$`));
+  assert.equal(archiveReasonLabel(CALL_ARCHIVE_MANUAL, 'לביצוע'), 'הועברה ידנית (פתוחה בפריוריטי)');
+  const sql = readFileSync(new URL('../supabase/migrations/20261118_calls_archive_rule.sql', import.meta.url), 'utf8');
+  const reopen = sql.slice(sql.indexOf('elsif'), sql.indexOf('end if'));
+  assert.doesNotMatch(reopen, new RegExp(CALL_ARCHIVE_MANUAL), 'החזרה אוטומטית רק ל-rule/cleanup');
+});

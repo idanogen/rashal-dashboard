@@ -17,6 +17,8 @@ import { StopNoteAlert } from '@/components/driver/StopNoteAlert';
 import { MediaTile, MediaViewer } from '@/components/driver/StopMediaViewer';
 import { PastMediaSection } from '@/components/driver/PastMediaSection';
 import { DeviceHistorySection } from '@/components/driver/DeviceHistorySection';
+import { OrderChatSheet } from '@/components/OrderChatSheet';
+import { ServiceCallArchiveButton } from '@/components/service-calls/ServiceCallArchiveButton';
 // 26/10/2026: גופי האספקה והאיסוף, אבני הבניין והמציג הועברו לקבצים משלהם (תקרת 400 שורות).
 
 interface StopCallInfoSheetProps {
@@ -45,6 +47,8 @@ export function StopCallInfoSheet({ stop, call: serviceCall, calendarStop, open,
   const { data, isLoading, error } = stopId ? stopQuery : callQuery;
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [docViewerIndex, setDocViewerIndex] = useState<number | null>(null);
+  // 01/12/2026 (עידן): במשרד (אין onOpenChat) הערה נכתבת לשיחה של הקריאה, והטכנאי רואה אותה כהערת משרד.
+  const [noteOpen, setNoteOpen] = useState(false);
 
   // עמודי טופס הקריאה כפריטי תצוגה, לאותו מציג מסך-מלא של המדיה.
   const docPages: CallMedia[] = (data?.doc?.pagePaths ?? []).map((p, i) => ({
@@ -167,10 +171,32 @@ export function StopCallInfoSheet({ stop, call: serviceCall, calendarStop, open,
                 פתח צ'אט
               </Button>
             )}
+            {!onOpenChat && kind === 'service' && call?.id && (
+              <Button className="h-11 gap-1.5" onClick={() => setNoteOpen(true)}>
+                <MessageCircle className="h-4 w-4" />
+                הערה לקריאה
+              </Button>
+            )}
+            {serviceCall && !stopId && (
+              <div className="col-span-2 flex justify-end">
+                <ServiceCallArchiveButton
+                  callId={serviceCall.id}
+                  label={`הקריאה של ${serviceCall.customerName}`}
+                  onDone={() => onOpenChange(false)}
+                />
+              </div>
+            )}
           </div>
         </SheetContent>
       </Sheet>
 
+      {call?.id && !onOpenChat && (
+        <OrderChatSheet
+          order={{ id: call.id, customerName: name, city: city ?? undefined, kind: 'service' }}
+          open={noteOpen}
+          onOpenChange={setNoteOpen}
+        />
+      )}
       {data && (
         <MediaViewer
           items={data.media}

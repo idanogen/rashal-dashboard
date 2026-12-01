@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { ARCHIVE_SCREEN_FILTER, rowToArchivedCall, type ArchivedCall, type ArchivedCallRow } from './calls-archive-rules';
+import { ARCHIVE_SCREEN_FILTER, CALL_ARCHIVE_MANUAL, rowToArchivedCall, type ArchivedCall, type ArchivedCallRow } from './calls-archive-rules';
 
 const COLS =
   'id, priority_call_id, customer_name, customer_number, phone, city, priority_status, created_at, archived_at, archived_reason';
@@ -37,4 +37,16 @@ export async function restoreArchivedCall(id: string): Promise<void> {
     .select('id');
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error('אין הרשאה להחזיר קריאה, או שהיא כבר הוחזרה');
+}
+
+/** "העבר לארכיון" ידני מהדשבורד. לא נוגע בפריוריטי. עדכון של אפס שורות = אין הרשאה. */
+export async function archiveCallManually(id: string): Promise<void> {
+  const { data, error } = await supabase
+    .from('service_calls')
+    .update({ archived_at: new Date().toISOString(), archived_reason: CALL_ARCHIVE_MANUAL })
+    .eq('id', id)
+    .is('archived_at', null)
+    .select('id');
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error('אין הרשאה להעביר קריאה לארכיון, או שהיא כבר בארכיון');
 }
