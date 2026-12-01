@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import {
+  kindForDesk,
   rowToFollowup,
   type CallFollowup,
   type CallFollowupRow,
@@ -104,4 +105,21 @@ export async function applyPartsAction(id: string, action: PartsAction, me: { na
   const { data, error } = await supabase.from('call_followups').update(patch).eq('id', id).select().single();
   if (error) throw new Error(`call_followups: ${error.message}`);
   return rowToFollowup(data as CallFollowupRow);
+}
+
+/**
+ * גרירה בין אלכס מחסן לאלכס בית מלאכה (עידן 01/12/2026). רק בקשה שעוד לא הוזמנה:
+ * שינוי סוג מאפס במסד את פרטי ההזמנה (trg_call_followups_fill), ולכן בקשה שהוזמנה לא זזה.
+ * עדכון של אפס שורות = הבקשה כבר הוזמנה או אין הרשאה.
+ */
+export async function moveFollowupDesk(id: string, desk: FollowupDesk, me: { id: string; name: string }): Promise<CallFollowup> {
+  const { data, error } = await supabase
+    .from('call_followups')
+    .update({ kind: kindForDesk(desk), decided_by: me.id, decided_by_name: me.name })
+    .eq('id', id)
+    .eq('status', 'open')
+    .select();
+  if (error) throw new Error(`call_followups move: ${error.message}`);
+  if (!data?.length) throw new Error('הבקשה כבר הוזמנה או שאין הרשאה להעביר אותה');
+  return rowToFollowup(data[0] as CallFollowupRow);
 }

@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useCallFollowupMutations } from '@/hooks/useCallFollowups';
 import { ChevronDown, ChevronLeft, PackageCheck, ShoppingCart } from 'lucide-react';
 import { DispatchCard, type DispatchItemVM } from '@/components/dispatch/UnscheduledPanel';
 import { usePersistedCollapse } from '@/hooks/usePersistedCollapse';
@@ -89,6 +91,15 @@ export function ArrivedStrip({
 /** "אצל אלכס, רכש": מקופל כברירת מחדל, שני טורים לפי שולחן, עם הצפי. */
 export function BuyingStrip({ items, today }: { items: FollowupItem[]; today: string }) {
   const [collapsed, toggle] = usePersistedCollapse('collapse:calls-buying', true);
+  // גרירה בין הטורים (עידן 01/12/2026): רק בקשה שעוד לא הוזמנה, כי שינוי שולחן מאפס את ההזמנה.
+  const { move } = useCallFollowupMutations();
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overDesk, setOverDesk] = useState<FollowupDesk | null>(null);
+  const dropOn = (d: FollowupDesk) => {
+    const it = items.find(({ f }) => f.id === dragId);
+    setDragId(null); setOverDesk(null);
+    if (it && deskOf(it.f.kind) !== d) move.mutate({ id: it.f.id, desk: d });
+  };
   if (items.length === 0) return null;
   const byDesk = (d: FollowupDesk) => items.filter(({ f }) => deskOf(f.kind) === d);
   const overdue = items.filter(({ f }) => buyStatusLabel(f, today).tone === 'red').length;
@@ -110,7 +121,15 @@ export function BuyingStrip({ items, today }: { items: FollowupItem[]; today: st
       {!collapsed && (
         <div className="mt-2 grid gap-3 md:grid-cols-2">
           {(['warehouse', 'workshop'] as const).map((d) => (
-            <div key={d} className="rounded-md border border-violet-100 bg-white">
+            <div
+              key={d}
+              onDragOver={(e) => { if (dragId) { e.preventDefault(); setOverDesk(d); } }}
+              onDragLeave={() => setOverDesk((o) => (o === d ? null : o))}
+              onDrop={(e) => { e.preventDefault(); dropOn(d); }}
+              className={`rounded-md border bg-white transition-colors ${
+                overDesk === d && items.find(({ f }) => f.id === dragId && deskOf(f.kind) !== d)
+                  ? 'border-violet-500 ring-2 ring-violet-300' : 'border-violet-100'}`}
+            >
               <div className="border-b border-violet-100 px-3 py-1.5 text-xs font-bold text-violet-800">
                 רכש · אלכס {DESK_LABEL[d]} ({byDesk(d).length})
               </div>
@@ -118,7 +137,15 @@ export function BuyingStrip({ items, today }: { items: FollowupItem[]; today: st
               {byDesk(d).map(({ f, vm }) => {
                 const st = buyStatusLabel(f, today);
                 return (
-                  <div key={f.id} className="border-b px-3 py-2 last:border-b-0">
+                  <div
+                    key={f.id}
+                    draggable={f.status === 'open'}
+                    onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; setDragId(f.id); }}
+                    onDragEnd={() => { setDragId(null); setOverDesk(null); }}
+                    title={f.status === 'open' ? 'גרור לטור השני כדי להעביר' : 'כבר הוזמן, לא עובר בין השולחנות'}
+                    className={`border-b px-3 py-2 last:border-b-0 ${f.status === 'open' ? 'cursor-grab active:cursor-grabbing' : ''} ${
+                      dragId === f.id ? 'opacity-50' : ''}`}
+                  >
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold">{vm.customerName}</span>
                       <Pill tone={st.tone}>{st.text}</Pill>

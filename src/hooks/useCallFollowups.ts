@@ -8,6 +8,7 @@ import {
   decideFollowup,
   fetchCallFollowups,
   fetchFollowupDesks,
+  moveFollowupDesk,
   type DecisionInput,
   type PartsAction,
 } from '@/lib/call-followups-api';
@@ -77,5 +78,15 @@ export function useCallFollowupMutations() {
     onError: (e) => toast.error('העדכון נכשל', { description: e instanceof Error ? e.message : undefined }),
   });
 
-  return { me, decide, act };
+  // גרירה בין שני השולחנות של אלכס (01/12/2026).
+  const move = useMutation({
+    mutationFn: ({ id, desk }: { id: string; desk: FollowupDesk }) => moveFollowupDesk(id, desk, me),
+    onSuccess: (f) => {
+      void refresh();
+      toast.success(`הועבר לרכש ${DESK_LABEL[f.kind === 'buy_warehouse' ? 'warehouse' : 'workshop']}`);
+    },
+    onError: (e) => toast.error('ההעברה נכשלה', { description: e instanceof Error ? e.message : undefined }),
+  });
+
+  return { me, decide, act, move };
 }
