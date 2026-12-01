@@ -114,8 +114,7 @@ export function InspectionsPage() {
   );
 
   // אזור לכל מנוף, מהעיר בכרטיס הלקוח בפריוריטי (עידן 01/12/2026)
-  const visibleCraneList = useMemo(() => visibleCranes.map((r) => r.crane), [visibleCranes]);
-  const zoneOf = useCraneZones(visibleCraneList);
+  const zoneOf = useCraneZones(useMemo(() => visibleCranes.map((r) => r.crane), [visibleCranes]));
 
   // Count by customer type (for tabs)
   const countByType = useMemo(() => {
