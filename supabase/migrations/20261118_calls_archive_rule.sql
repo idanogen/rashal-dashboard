@@ -16,37 +16,11 @@
 -- הפיך: update service_calls set archived_at = null, archived_reason = null
 --        where archived_reason like 'cleanup-20261118%';
 
--- ── הכלל קדימה ──
-create or replace function public.service_call_archive_by_status()
-returns trigger
-language plpgsql
-set search_path = public
-as $$
-begin
-  -- סטטוס שאינו עבודה פתוחה ואינו סגירה (שובצה, טופל טכנאי, השלמת פרטים...) → ארכיון.
-  if new.priority_status is not null
-     and new.priority_status not in ('לביצוע', 'להמשך טיפול', 'בוצעה', 'סופית', 'מבוטלת', 'טיוטא')
-     and (tg_op = 'INSERT' or new.priority_status is distinct from old.priority_status)
-     and new.archived_at is null then
-    new.archived_at := now();
-    new.archived_reason := 'rule:' || new.priority_status;
-  -- המשרד פתח מחדש בפריוריטי → חוזרת לרשימה. רק מה שהכלל או הניקוי העבירו;
-  -- ארכיון ישן מאוגוסט (webhook-legacy, backfill) לא נפתח מכאן.
-  elsif tg_op = 'UPDATE'
-     and new.priority_status in ('לביצוע', 'להמשך טיפול')
-     and new.priority_status is distinct from old.priority_status
-     and (new.archived_reason like 'rule:%' or new.archived_reason like 'cleanup-20261118%') then
-    new.archived_at := null;
-    new.archived_reason := null;
-  end if;
-  return new;
-end;
-$$;
-
-drop trigger if exists trg_service_call_archive_by_status on public.service_calls;
-create trigger trg_service_call_archive_by_status
-  before insert or update of priority_status on public.service_calls
-  for each row execute function public.service_call_archive_by_status();
+-- ── הכלל קדימה: ההגדרה **אינה כאן** ──
+-- `service_call_archive_by_status()` והטריגר `trg_service_call_archive_by_status`
+-- הוגדרו כאן במקור. ההגדרה החיה עברה ב-01/12/2026 ל-
+-- `20261201_call_reopen_from_priority.sql` (קריאה שנפתחה מחדש בפריוריטי חוזרת
+-- גם לסטטוס פתוח אצלנו), עם אותו כלל ארכיון בדיוק ואותו טריגר.
 
 -- ── הניקוי החד פעמי ──
 -- שלוש קבוצות (234 ב-18/11): סטטוס שאינו לביצוע/להמשך טיפול, קריאה ישנה
