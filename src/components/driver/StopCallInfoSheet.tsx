@@ -31,6 +31,8 @@ interface StopCallInfoSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onOpenChat?: () => void;
+  /** בלי הערה ובלי ארכיון: נפתח מכרטיס הלקוח, שקורא בלבד (01/12/2026). */
+  readOnly?: boolean;
 }
 
 /**
@@ -39,7 +41,9 @@ interface StopCallInfoSheetProps {
  * מה הלקוח הראה וכתב בוואטסאפ, ומה המשרד כתב. רשימת העצירות נשארת מאחור.
  * מקבילה באפליקציה: `rashal-driver/src/components/StopInfoSheet.tsx`.
  */
-export function StopCallInfoSheet({ stop, call: serviceCall, calendarStop, open, onOpenChange, onOpenChat }: StopCallInfoSheetProps) {
+export function StopCallInfoSheet({
+  stop, call: serviceCall, calendarStop, open, onOpenChange, onOpenChat, readOnly,
+}: StopCallInfoSheetProps) {
   // שני סוגי העצירה (עמוד הנהג / היומן) הולכים לאותה פונקציה במסד, לפי מזהה העצירה.
   const stopId = stop?.id ?? calendarStop?.stopId ?? '';
   const stopQuery = useStopCallInfo(stopId, open && !!stopId);
@@ -171,13 +175,13 @@ export function StopCallInfoSheet({ stop, call: serviceCall, calendarStop, open,
                 פתח צ'אט
               </Button>
             )}
-            {!onOpenChat && kind === 'service' && call?.id && (
+            {!onOpenChat && !readOnly && kind === 'service' && call?.id && (
               <Button className="h-11 gap-1.5" onClick={() => setNoteOpen(true)}>
                 <MessageCircle className="h-4 w-4" />
                 הערה לקריאה
               </Button>
             )}
-            {serviceCall && !stopId && (
+            {serviceCall && !stopId && !readOnly && (
               <div className="col-span-2 flex justify-end">
                 <ServiceCallArchiveButton
                   callId={serviceCall.id}

@@ -19,7 +19,7 @@ const base = {
 
 export const CALLS_FIXTURE: CustomerCall[] = [
   {
-    ...base, id: 'c1', docno: 'SC2604134', openedAt: '2026-11-15T07:32:00Z',
+    ...base, id: 'c1', docno: 'SC2690134', openedAt: '2026-11-15T07:32:00Z',
     faultText: 'מטען לא תקין\nלא עובד בכלל\n\n0541234567', closedOn: '2026-11-15',
     visits: [visit({ id: 'v1', date: '2026-11-15', arrivedAt: '2026-11-15T18:15:00Z', completedAt: '2026-11-15T19:45:00Z' })],
     thread: [
@@ -30,21 +30,21 @@ export const CALLS_FIXTURE: CustomerCall[] = [
     ],
   },
   {
-    ...base, id: 'c2', docno: 'SC2604128', openedAt: '2026-11-15T06:10:00Z', faultText: 'מצבר לא מחזיק חצי יום',
+    ...base, id: 'c2', docno: 'SC2690128', openedAt: '2026-11-15T06:10:00Z', faultText: 'מצבר לא מחזיק חצי יום',
     visits: [visit({ id: 'v2', date: '2026-11-15', note: 'החלפת מצברים, החלפת מטען מלאי' })],
   },
   {
-    ...base, id: 'c3', docno: 'SC2603921', openedAt: '2026-11-01T09:00:00Z', faultText: 'בורג נשבר ברקליין\nשלח תמונות בוואטס אפ',
+    ...base, id: 'c3', docno: 'SC2690221', openedAt: '2026-11-01T09:00:00Z', faultText: 'ידית שבורה\nשלח תמונה בוואטסאפ',
     visits: [visit({ id: 'v3', date: '2026-11-15' })],
   },
-  { ...base, id: 'c4', docno: 'SC2603682', openedAt: '2026-10-14T09:00:00Z', faultText: 'תקלה בברקסים, בעיה במצברים, כיוון רגליות' },
+  { ...base, id: 'c4', docno: 'SC2690382', openedAt: '2026-10-14T09:00:00Z', faultText: 'תקלה בברקסים, בעיה במצברים, כיוון רגליות' },
   {
-    ...base, id: 'c5', docno: 'SC2603369', openedAt: '2026-09-24T09:00:00Z', priorityStatus: 'סופית',
-    faultText: '0541234567 הכיסא כשהוא מכובה עדיין נוסע',
+    ...base, id: 'c5', docno: 'SC2690469', openedAt: '2026-09-24T09:00:00Z', priorityStatus: 'סופית',
+    faultText: '0541234567 הכסא לא נעצר בבלימה',
     visits: [visit({ id: 'v5', date: '2026-10-01', driver: 'רודי', status: 'not_completed', reason: 'הלקוח לא בבית' })],
   },
-  { ...base, id: 'c6', docno: 'SC2602695', openedAt: '2026-08-09T09:00:00Z', priorityStatus: 'מבוטלת', status: 'בוטל', faultText: null },
-  ...['SC2602578', 'SC2602424', 'SC2601622', 'SC2600711'].map((docno, i) => ({
-    ...base, id: `o${i}`, docno, openedAt: `2026-0${7 - i}-10T09:00:00Z`, priorityStatus: 'סופית', faultText: 'נשבר פין בתוך המטען',
+  { ...base, id: 'c6', docno: 'SC2690595', openedAt: '2026-08-09T09:00:00Z', priorityStatus: 'מבוטלת', status: 'בוטל', faultText: null },
+  ...['SC2690678', 'SC2690724', 'SC2690822', 'SC2690911'].map((docno, i) => ({
+    ...base, id: `o${i}`, docno, openedAt: `2026-0${7 - i}-10T09:00:00Z`, priorityStatus: 'סופית', faultText: 'תקלה במטען',
   })),
 ];

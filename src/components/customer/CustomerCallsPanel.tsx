@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
-import { CallHistoryCard } from '@/components/customer/CallHistoryCard';
+import { CallHistoryCard, type CardCustomer } from '@/components/customer/CallHistoryCard';
 import type { StopDocState } from '@/hooks/useStopDocs';
 import { focusedCallId, type CustomerCall, type DeviceRepeat } from '@/lib/customer-calls';
 
@@ -31,13 +31,13 @@ export function RepeatAlert({ r }: { r: DeviceRepeat }) {
 const FIRST = 8;
 
 export function CustomerCallsPanel({
-  calls, docs, loading, error, customerName, focus,
+  calls, docs, loading, error, customer, focus,
 }: {
   calls: CustomerCall[] | undefined;
   docs: Record<string, StopDocState> | undefined;
   loading: boolean;
   error: Error | null;
-  customerName: string | null;
+  customer: CardCustomer;
   focus?: string | null;
 }) {
   const list = useMemo(() => calls ?? [], [calls]);
@@ -76,7 +76,7 @@ export function CustomerCallsPanel({
         <CallHistoryCard
           key={c.id}
           call={c}
-          customerName={customerName}
+          customer={customer}
           docs={docs}
           defaultOpen={c.id === focused}
           highlight={c.id === focused}

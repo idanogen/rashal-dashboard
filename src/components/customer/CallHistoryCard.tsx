@@ -29,9 +29,12 @@ const day = (iso: string | null) =>
 const CHIP = 'inline-flex items-center gap-1 rounded-md bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-600';
 const H = 'mb-1 text-[11.5px] font-bold text-slate-500';
 
-function asServiceCall(c: CustomerCall, customerName: string | null): ServiceCall {
+export interface CardCustomer { name: string | null; customerNumber: string | null; phone: string | null; city: string | null; address: string | null }
+
+function asServiceCall(c: CustomerCall, who: CardCustomer): ServiceCall {
   return {
-    id: c.id, customerName: customerName ?? '', created: c.openedAt,
+    id: c.id, customerName: who.name ?? '', created: c.openedAt, customerNumber: who.customerNumber ?? undefined,
+    phone: who.phone ?? undefined, city: who.city ?? undefined, address: who.address ?? undefined,
     deviceSerial: c.deviceSerial ?? undefined, deviceName: c.deviceName ?? undefined,
     deviceDesc: c.deviceDesc ?? undefined, priorityStatus: c.priorityStatus ?? undefined,
   };
@@ -49,10 +52,10 @@ function visitLine(c: CustomerCall): string {
 }
 
 export function CallHistoryCard({
-  call: c, customerName, docs, defaultOpen = false, highlight = false,
+  call: c, customer, docs, defaultOpen = false, highlight = false,
 }: {
   call: CustomerCall;
-  customerName: string | null;
+  customer: CardCustomer;
   docs: Record<string, StopDocState> | undefined;
   defaultOpen?: boolean;
   highlight?: boolean;
@@ -179,7 +182,7 @@ export function CallHistoryCard({
         </div>
       )}
       {sheet && (
-        <StopCallInfoSheet call={asServiceCall(c, customerName)} open={sheet} onOpenChange={setSheet} />
+        <StopCallInfoSheet call={asServiceCall(c, customer)} open={sheet} onOpenChange={setSheet} readOnly />
       )}
     </div>
   );

@@ -89,7 +89,9 @@ export function CustomerCardBody({
       .flatMap((e) => (e.photos ?? []).map((url) => ({ url, context: `${day(e.at)} · ${e.by ?? e.ref ?? ''}` }))),
   ].filter((p, i, a) => a.findIndex((q) => q.url === p.url) === i);
 
-  const fund = recordFund(calls?.[0]?.payerFund, c.healthFund);
+  // 🔴 רק משלם אמיתי. סוג הלקוח ("משרד הבריאות") אינו קופה (זיכרון real-fund-is-payer).
+  const payer = (calls ?? []).find((x) => x.payerFund)?.payerFund ?? null;
+  const fund = payer ? recordFund(payer, null) : 'none';
   const devices = (data.stock?.devices?.length ?? 0) + (data.stock?.accessories?.length ?? 0);
   const openNow = orders.length + openCalls.length + pickups.length;
   const tabs: { key: Tab; label: string; count?: number }[] = [
@@ -144,7 +146,7 @@ export function CustomerCardBody({
 
       {/* ── במבט אחד ── */}
       <div className={`grid gap-2 ${page ? 'grid-cols-4' : 'grid-cols-2'}`}>
-        <Glance label="קריאות שירות" value={calls ? calls.length : '…'} wide={page} />
+        <Glance label="קריאות שירות" value={calls ? calls.length : callsQ.isLoading ? '…' : data.counts?.calls ?? 0} wide={page} />
         <Glance label="פתוח עכשיו" value={openNow} wide={page} />
         <Glance label="ביקור אחרון" value={lastVisit ? day(lastVisit.at) : 'אין'} wide={page} />
         <Glance label="ציוד אצל הלקוח" value={devices} wide={page} />
@@ -218,7 +220,7 @@ export function CustomerCardBody({
           docs={callDocs.data}
           loading={callsQ.isLoading}
           error={callsQ.error instanceof Error ? callsQ.error : null}
-          customerName={c.name}
+          customer={c}
           focus={focus}
         />
       )}
