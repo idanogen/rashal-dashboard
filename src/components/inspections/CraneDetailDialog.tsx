@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { fetchCraneAddress } from '@/lib/cranes';
 import { FieldInspectionLine } from './RecentFieldInspections';
 import type { FieldInspection } from '@/lib/field-inspections';
 import {
@@ -10,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Trash2, Phone } from 'lucide-react';
+import { Plus, Trash2, Phone, MapPin } from 'lucide-react';
 import { useInspectionsByCrane, useDeleteInspection } from '@/hooks/useCraneInspections';
 import { INSPECTION_STATUS_LABEL } from '@/types/crane';
 import type { Crane, CraneStatus, InspectionStatus } from '@/types/crane';
@@ -32,6 +34,13 @@ export function CraneDetailDialog({ open, onOpenChange, crane, status, fieldInsp
   const { data: inspections = [], isLoading } = useInspectionsByCrane(crane?.id ?? null);
   const deleteInspection = useDeleteInspection();
   const [createOpen, setCreateOpen] = useState(false);
+  const idNumber = crane?.customerIdNumber ?? '';
+  const address = useQuery({
+    queryKey: ['crane-address', idNumber],
+    queryFn: () => fetchCraneAddress(idNumber),
+    enabled: open && !!idNumber,
+    staleTime: 5 * 60_000,
+  });
 
   if (!crane) return null;
 
@@ -53,6 +62,20 @@ export function CraneDetailDialog({ open, onOpenChange, crane, status, fieldInsp
           {/* Crane summary grid */}
           <div className="rounded-md border bg-muted/20 p-3">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
+              <div className="col-span-2 min-w-0 sm:col-span-3">
+                <dt className="text-xs text-muted-foreground">כתובת</dt>
+                <dd>
+                  {!idNumber ? '—'
+                    : address.isLoading ? <span className="text-muted-foreground">טוען…</span>
+                    : address.isError ? <span className="text-red-600">לא נטענה הכתובת</span>
+                    : address.data ? (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        {address.data}
+                      </span>
+                    ) : '—'}
+                </dd>
+              </div>
               <Detail label="טלפון">
                 {crane.phone ? (
                   <a href={`tel:${crane.phone}`} className="inline-flex items-center gap-1 text-primary hover:underline">

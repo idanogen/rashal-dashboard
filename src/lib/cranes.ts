@@ -157,3 +157,15 @@ function diffInDays(targetIso: string, fromIso: string): number {
   const b = new Date(fromIso + 'T00:00:00').getTime();
   return Math.round((a - b) / 86400000);
 }
+
+/** כתובת הלקוח של המנוף מכרטיס הלקוח בפריוריטי, לפי ת.ז. (01/12/2026). אין ת.ז. = אין כתובת. */
+export async function fetchCraneAddress(customerIdNumber: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('priority_customers')
+    .select('address,city')
+    .eq('custname', customerIdNumber)
+    .maybeSingle();
+  if (error) throw new Error(`Supabase fetchCraneAddress: ${error.message}`);
+  const parts = [data?.address, data?.city].map((s) => (s ?? '').trim()).filter(Boolean);
+  return parts.length ? parts.join(', ') : null;
+}
