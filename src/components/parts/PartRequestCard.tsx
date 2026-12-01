@@ -14,6 +14,7 @@ import {
 } from '@/lib/call-followups';
 import type { PartsAction } from '@/lib/call-followups-api';
 import { cn } from '@/lib/utils';
+import { PartCallNote } from './PartCallNote';
 
 interface Props {
   f: CallFollowup;
@@ -60,6 +61,7 @@ export function PartRequestCard({ f, today, busy, onAction, onShowCall }: Props)
         <button type="button" onClick={onShowCall} className="mt-2 text-xs font-medium text-primary underline-offset-2 hover:underline">
           פרטי הקריאה ותמונות
         </button>
+        {f.serviceCallId && <PartCallNote serviceCallId={f.serviceCallId} customerName={f.customerName ?? ''} city={f.city} />}
       </div>
 
       <div className="flex flex-col gap-2 border-t pt-3 md:border-s md:border-t-0 md:ps-4 md:pt-0">
