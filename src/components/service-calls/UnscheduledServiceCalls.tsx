@@ -12,6 +12,7 @@ import {
 } from '@/components/dispatch/UnscheduledPanel';
 import { ServiceTrafficLight } from '@/components/dispatch/ServiceTrafficLight';
 import { ManualGreenDialog } from '@/components/service-calls/ManualGreenDialog';
+import { matchesSearch } from '@/lib/search-match';
 import { StopCallInfoSheet } from '@/components/driver/StopCallInfoSheet';
 import { useCallsWithDoc } from '@/hooks/useStopCallInfo';
 import {
@@ -180,6 +181,19 @@ export function UnscheduledServiceCalls({
     [handledCalls, handledStopLines]
   );
 
+  // 01/12/2026 (עידן, "אלקובי גלית"): בקשה אצל אלכס לא נמצאת ברשימת הקריאות, ולכן בחיפוש הרשימה
+  // התכווצה ל"אין תוצאות" והסתירה את הרצועות. בחיפוש הרצועות מוצגות מעל הרשימה, רק עם מה שתואם.
+  const q = (search ?? '').trim();
+  const searching = q.length >= 2;
+  const buyingShown = searching ? buying.filter(({ vm }) => matchesSearch(vm.searchText, q)) : buying;
+  const arrivedShown = searching ? arrived.filter(({ vm }) => matchesSearch(vm.searchText, q)) : arrived;
+  const strips = (
+    <>
+      <ArrivedStrip items={arrivedShown} accentBorder="border-s-orange-500" selectedIds={selectedCallIds} onToggleSelect={onToggleSelect} />
+      <BuyingStrip items={buyingShown} today={today} forceOpen={searching} />
+    </>
+  );
+
   const toggleLight = (light: ServiceLight) => {
     const next = new Set(selectedLights);
     if (next.has(light)) next.delete(light);
@@ -189,6 +203,7 @@ export function UnscheduledServiceCalls({
 
   return (
     <>
+      {searching && (buyingShown.length > 0 || arrivedShown.length > 0) && <div className="mb-3 space-y-3">{strips}</div>}
       <UnscheduledPanel
         items={items}
         title="קריאות שירות"
@@ -214,9 +229,9 @@ export function UnscheduledServiceCalls({
         search={search}
         selectedZones={selectedZones}
         intro={
-          counts || fundFilter || buying.length > 0 || arrived.length > 0 ? (
+          counts || fundFilter || (!searching && (buying.length > 0 || arrived.length > 0)) ? (
             <div className="space-y-3">
-              <ArrivedStrip items={arrived} accentBorder="border-s-orange-500" selectedIds={selectedCallIds} onToggleSelect={onToggleSelect} />
+              {!searching && <ArrivedStrip items={arrived} accentBorder="border-s-orange-500" selectedIds={selectedCallIds} onToggleSelect={onToggleSelect} />}
               {fundFilter}
               {counts && (
                 <ServiceTrafficLight
@@ -227,7 +242,7 @@ export function UnscheduledServiceCalls({
                   onToggleOldRed={() => setShowOldRed(!showOldRed)}
                 />
               )}
-              <BuyingStrip items={buying} today={today} />
+              {!searching && <BuyingStrip items={buying} today={today} />}
             </div>
           ) : undefined
         }

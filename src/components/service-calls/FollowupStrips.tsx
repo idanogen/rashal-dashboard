@@ -89,8 +89,10 @@ export function ArrivedStrip({
 }
 
 /** "אצל אלכס, רכש": מקופל כברירת מחדל, שני טורים לפי שולחן, עם הצפי. */
-export function BuyingStrip({ items, today }: { items: FollowupItem[]; today: string }) {
-  const [collapsed, toggle] = usePersistedCollapse('collapse:calls-buying', true);
+export function BuyingStrip({ items, today, forceOpen }: { items: FollowupItem[]; today: string; forceOpen?: boolean }) {
+  const [savedCollapsed, toggle] = usePersistedCollapse('collapse:calls-buying', true);
+  // בחיפוש הרצועה פתוחה, כדי שהתוצאה תיראה בלי לחיצה (01/12/2026).
+  const collapsed = savedCollapsed && !forceOpen;
   // גרירה בין הטורים (עידן 01/12/2026): רק בקשה שעוד לא הוזמנה, כי שינוי שולחן מאפס את ההזמנה.
   const { move } = useCallFollowupMutations();
   const [dragId, setDragId] = useState<string | null>(null);
