@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 // לאותה צורה נפרדות זו מזו בשקט, וזה בדיוק מה שקרה כאן פעם.
 import type { MatchKind, OpenItem, MatchCounts, CustomerStock } from '@/lib/customer-answer';
 export type { StockItem, CustomerStock } from '@/lib/customer-answer';
+import type { CustomerCall } from '@/lib/customer-calls';
 
 /**
  * הכרטיס מגיע מהמסד בקריאה אחת.
@@ -127,3 +128,25 @@ export async function fetchCustomerCard(
 export const customerCardKey = (num: string | null, phone: string | null) =>
   ['customer-card', num ?? '', phone ?? ''] as const;
 export const customerSearchKey = (q: string) => ['customer-search', q] as const;
+
+/**
+ * ⭐ כרטיס הלקוח החדש (01/12/2026): כל הקריאות של הלקוח עם הביקורים, ההערות והתמונות.
+ * פונקציה נפרדת מ-`customer_card`, כי הציר שם חתוך ל-150 אירועים ובלי מזהה הקריאה.
+ * מקבלת את הזהות שהכרטיס כבר הכריע (מספר, טלפון, שם), כדי ששני החלקים לא יתווכחו.
+ */
+export async function fetchCustomerCalls(
+  customerNumber: string | null,
+  phone: string | null,
+  name: string | null,
+): Promise<CustomerCall[]> {
+  const { data, error } = await supabase.rpc('customer_calls', {
+    p_customer: customerNumber,
+    p_phone: phone,
+    p_name: name,
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as CustomerCall[];
+}
+
+export const customerCallsKey = (num: string | null, phone: string | null, name: string | null) =>
+  ['customer-calls', num ?? '', phone ?? '', name ?? ''] as const;

@@ -52,7 +52,7 @@ const KIND_COLOR: Record<TimelineEvent['kind'], string> = {
 const CHIP = 'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold';
 
 /** הטפסים החתומים של ביקור, ואם אין חתום אז תעודת המקור. */
-function VisitDocs({ stopId, state }: { stopId: string; state: StopDocState | undefined }) {
+export function VisitDocs({ stopId, state }: { stopId: string; state: StopDocState | undefined }) {
   if (!state) return null;
   const rows = signedDocRows(state.signed);
   const fail = (e: Error) => toast.error(`פתיחת המסמך נכשלה: ${e.message}`);
