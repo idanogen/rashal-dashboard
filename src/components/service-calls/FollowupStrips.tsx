@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCallFollowupMutations } from '@/hooks/useCallFollowups';
-import { ChevronDown, ChevronLeft, PackageCheck, ShoppingCart } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, PackageCheck, ShoppingCart } from 'lucide-react';
 import { DispatchCard, type DispatchItemVM } from '@/components/dispatch/UnscheduledPanel';
 import { usePersistedCollapse } from '@/hooks/usePersistedCollapse';
 import {
@@ -42,8 +42,15 @@ function Timeline({ f }: { f: CallFollowup }) {
  * הוא הכרטיס הרגיל של הסדרן, נגרר ליומן באותו חוזה, עם ציר ההיסטוריה.
  */
 export function ArrivedStrip({
-  items, accentBorder, selectedIds, onToggleSelect,
-}: { items: FollowupItem[]; accentBorder: string; selectedIds?: Set<string>; onToggleSelect?: (id: string) => void }) {
+  items, accentBorder, selectedIds, onToggleSelect, onSchedule,
+}: {
+  items: FollowupItem[];
+  accentBorder: string;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (id: string) => void;
+  /** כפתור "שבץ" על הכרטיס (עידן 01/12/2026: "מאוד קשה לגרור"). פותח את בורר התאריך והנהג הקיים. */
+  onSchedule?: (id: string) => void;
+}) {
   if (items.length === 0) return null;
   return (
     <div className="rounded-lg border border-emerald-300 bg-emerald-50/60 p-3 shadow-sm">
@@ -70,6 +77,16 @@ export function ArrivedStrip({
                   {f.item}{desk ? <span className="text-muted-foreground"> · {DESK_LABEL[desk]}</span> : null}
                 </p>
                 <Timeline f={f} />
+                {onSchedule && (
+                  <button
+                    type="button"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => { e.stopPropagation(); onSchedule(vm.id); }}
+                    className="mt-2 inline-flex items-center gap-1 rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800"
+                  >
+                    <CalendarDays className="h-3.5 w-3.5" /> שבץ
+                  </button>
+                )}
               </>
             ),
           };

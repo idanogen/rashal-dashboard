@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Wrench } from 'lucide-react';
 
 import { buildServiceCallItems } from '@/components/dispatch/items';
@@ -113,6 +113,17 @@ export function UnscheduledServiceCalls({
   // ⭐ קריאות שחזרו מהקו: הכרעה של עמי ואבירם ורכש אצל אלכס (15/11/2026).
   const { data: followups } = useCallFollowups();
   const [decision, setDecision] = useState<DecisionTarget | null>(null);
+  // "שבץ" על כרטיס ברצועה הירוקה: בוחרים רק את הקריאה הזו, ואחרי שהבחירה נקלטה פותחים
+  // את אותו שיבוץ בלחיצה (תאריך ואז נהג) שיש לבחירה מרובה. בלי מסלול שיבוץ שני.
+  const [scheduleOne, setScheduleOne] = useState<string | null>(null);
+  useEffect(() => {
+    if (!scheduleOne || selectedCallIds?.size !== 1 || !selectedCallIds.has(scheduleOne)) return;
+    setScheduleOne(null);
+    onBulkSchedule?.();
+  }, [scheduleOne, selectedCallIds, onBulkSchedule]);
+  const scheduleCall = onBulkSchedule && onSelectAll
+    ? (id: string) => { onSelectAll([id]); setScheduleOne(id); }
+    : undefined;
   const active = useMemo(() => activeByCall(followups ?? []), [followups]);
   const today = toLocalDateStr(new Date());
   // ⭐ "שלח תזכורת לתמונה" על כרטיס אדום (עידן, 18/11/2026).
@@ -189,7 +200,13 @@ export function UnscheduledServiceCalls({
   const arrivedShown = searching ? arrived.filter(({ vm }) => matchesSearch(vm.searchText, q)) : arrived;
   const strips = (
     <>
-      <ArrivedStrip items={arrivedShown} accentBorder="border-s-orange-500" selectedIds={selectedCallIds} onToggleSelect={onToggleSelect} />
+      <ArrivedStrip
+        items={arrivedShown}
+        accentBorder="border-s-orange-500"
+        selectedIds={selectedCallIds}
+        onToggleSelect={onToggleSelect}
+        onSchedule={scheduleCall}
+      />
       <BuyingStrip items={buyingShown} today={today} forceOpen={searching} />
     </>
   );
@@ -231,7 +248,15 @@ export function UnscheduledServiceCalls({
         intro={
           counts || fundFilter || (!searching && (buying.length > 0 || arrived.length > 0)) ? (
             <div className="space-y-3">
-              {!searching && <ArrivedStrip items={arrived} accentBorder="border-s-orange-500" selectedIds={selectedCallIds} onToggleSelect={onToggleSelect} />}
+              {!searching && (
+                <ArrivedStrip
+                  items={arrived}
+                  accentBorder="border-s-orange-500"
+                  selectedIds={selectedCallIds}
+                  onToggleSelect={onToggleSelect}
+                  onSchedule={scheduleCall}
+                />
+              )}
               {fundFilter}
               {counts && (
                 <ServiceTrafficLight
