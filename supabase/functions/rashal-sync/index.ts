@@ -1336,6 +1336,11 @@ async function reconcileDaily(days: number): Promise<Record<string, unknown>> {
     ? { error: visibilityError }
     : { invisible: invisible.length };
 
+  // טיוטות שהופקו בפריוריטי (drafts.ts). כשל נכנס למייל כמו כשל של הגלאי.
+  const drafts = await syncDrafts(sb, PRIORITY, { Authorization: basicAuth(), "User-Agent": UA, Accept: "application/json" });
+  summary.drafts = drafts;
+  const draftsError = drafts.error ? `drafts:${String(drafts.error).slice(0, 120)}` : null;
+
   await sb.from("reconcile_runs").insert({
     window_days: days,
     rows_checked: checked,
@@ -1353,6 +1358,7 @@ async function reconcileDaily(days: number): Promise<Record<string, unknown>> {
     ...anomalies.flatMap((a) => a.rows.map((r) => `${a.entity}:${r.key}`)),
     ...invisible.map((s) => `inv:${s.pkey ?? ""}:${s.reason ?? ""}`),
     visibilityError ? `err:${visibilityError}` : "",
+    draftsError ?? "",
   ].filter(Boolean).sort().join("|");
   const { data: prevAlert } = await sb.from("sync_alerts").select("detail").eq("job", "reconcile-email").maybeSingle();
   const alreadyReported = !!fingerprint && (prevAlert?.detail as string | null) === fingerprint;
@@ -1361,7 +1367,7 @@ async function reconcileDaily(days: number): Promise<Record<string, unknown>> {
   }
   if (alreadyReported) summary.email = "skipped, same findings as last email";
 
-  if ((totalReal > 0 || invisible.length > 0 || visibilityError) && !alreadyReported) {
+  if ((totalReal > 0 || invisible.length > 0 || visibilityError || draftsError) && !alreadyReported) {
     const nowIso = new Date().toISOString();
     await sb.from("sync_alerts").upsert({
       job: "reconcile-email", state: "alerting", detail: fingerprint, last_alerted_at: nowIso, updated_at: nowIso,
@@ -1545,7 +1551,9 @@ Deno.serve(async (req: Request) => {
   if (job === "drafts-sync") {
     // טיוטות שהופקו בפריוריטי ונשארו אצלנו "ממתין להפקה". ההסבר ב-drafts.ts.
     const auth = { Authorization: basicAuth(), "User-Agent": UA, Accept: "application/json" };
-    return new Response(JSON.stringify(await syncDrafts(sb, PRIORITY, auth), null, 2), { headers: { "Content-Type": "application/json" } });
+    const r = await syncDrafts(sb, PRIORITY, auth);
+    // כשל מחזיר 500, כדי שקרון שנכשל לא ייראה ירוק ב-net._http_response.
+    return new Response(JSON.stringify(r, null, 2), { status: r.error ? 500 : 200, headers: { "Content-Type": "application/json" } });
   }
   if (job === "reconcile-daily") {
     const days = Number(body?.days ?? 30);
