@@ -6,6 +6,7 @@
 // הפעלה: POST {"job":"pull-core"|"pull-pickups"|"pull-pickup-addresses","trigger":"cron"|"manual"}
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { syncDrafts } from "./drafts.ts";
 
 const PRIORITY = "https://p.priority-connect.online/odata/Priority/tabb4ce6.ini/shaal";
 /** השדות של קריאת שירות (DOCUMENTS_Q), אותם בכל המשיכות. */
@@ -1540,6 +1541,11 @@ Deno.serve(async (req: Request) => {
     }
     return new Response(JSON.stringify({ requested: docnos.length, chunks: out }, null, 2),
       { headers: { "Content-Type": "application/json" } });
+  }
+  if (job === "drafts-sync") {
+    // טיוטות שהופקו בפריוריטי ונשארו אצלנו "ממתין להפקה". ההסבר ב-drafts.ts.
+    const auth = { Authorization: basicAuth(), "User-Agent": UA, Accept: "application/json" };
+    return new Response(JSON.stringify(await syncDrafts(sb, PRIORITY, auth), null, 2), { headers: { "Content-Type": "application/json" } });
   }
   if (job === "reconcile-daily") {
     const days = Number(body?.days ?? 30);
