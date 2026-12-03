@@ -33,6 +33,7 @@ export interface WorkStopRow {
   call_number: string | null;
   device_desc: string | null;
   doc: string | null;
+  notes?: string | null;
 }
 
 export interface WorkItem {
@@ -53,27 +54,30 @@ export const ACTION_LABEL: Record<WorkAction, string> = {
 };
 
 const KIND_LABEL: Record<ItemKind, string> = {
-  crane: 'מנוף', power_chair: 'כיסא ממונע', chair: 'כיסא', accessories: 'אביזרים בלבד', none: '',
+  crane: 'מנוף', power_chair: 'כיסא ממונע', chair: 'כיסא', accessories: 'אביזרים בלבד', none: 'בלי פירוט פריט',
 };
 
 /** סדר העמודות בדוח: אספקות, איסופים, ואז שירות ומשימות. */
 export const CATEGORY_ORDER = [
-  'אספקה · מנוף', 'אספקה · כיסא ממונע', 'אספקה · כיסא', 'אספקה · אביזרים בלבד',
-  'איסוף · מנוף', 'איסוף · כיסא ממונע', 'איסוף · כיסא', 'איסוף · אביזרים בלבד',
+  'אספקה · מנוף', 'אספקה · כיסא ממונע', 'אספקה · כיסא', 'אספקה · אביזרים בלבד', 'אספקה · בלי פירוט פריט',
+  'איסוף · מנוף', 'איסוף · כיסא ממונע', 'איסוף · כיסא', 'איסוף · אביזרים בלבד', 'איסוף · בלי פירוט פריט',
   'ביקור שירות', 'משימה', 'אחר',
 ] as const;
 
-const POWER_RE = /ממונע|חשמלי.*כס|כס.*חשמלי|קלנועית/u;
-// גרדיאן ורוביקס הם דגמי כיסא גלגלים (126 שורות "גרדיאן שלמות" באוקטובר-נובמבר). "כ ידני" בשורת אביזר אינו כיסא.
-const CHAIR_RE = /כסא|כיסא|כ"ג|עגלה|טילט|ריקליין|גרדיאן|רוביקס|טיולון|chair|commode/iu;
+// 🔴 כיסא לפי תחילת השורה, לא לפי מילה בכל מקום: "מצבר כמסופק עם הכיסא המקורי" ו"סט טבעות עגינה לכיסא" הם אביזרים.
+// גרדיאן הוא דגם כיסא גלגלים (132 עצירות באוקטובר-נובמבר, גם "גב הטיה גרדיאן" ו"פ גרדיאן"), אבל לא "לגרדיאן".
+const CHAIR_START = /^[\s"'״]*(כסא|כיסא|כ"ג|גרדיאן|גב הטי|טיולון|bathmobile)/iu;
+const CHAIR_ANY = /(^|[^ל])גרדיאן|chair|commode/iu;
+const isChairLine = (d: string) => CHAIR_START.test(d) || CHAIR_ANY.test(d);
+const isPowerLine = (d: string) => (isChairLine(d) && /ממונע/u.test(d)) || /^[\s"'״]*קלנועית/u.test(d);
 
 /** הפריט הכבד ביותר בשורות קובע: מנוף, אחר כך כיסא ממונע, אחר כך כיסא, ואם אין, אביזרים. */
 export function itemKind(lines: WorkLine[] | null | undefined): ItemKind {
   const rows = (lines ?? []).filter((l) => (l.part ?? '').trim() || (l.desc ?? '').trim());
   if (rows.length === 0) return 'none';
   if (rows.some((l) => isCraneModel(l.part))) return 'crane';
-  if (rows.some((l) => POWER_RE.test(l.desc ?? ''))) return 'power_chair';
-  if (rows.some((l) => CHAIR_RE.test(l.desc ?? ''))) return 'chair';
+  if (rows.some((l) => isPowerLine(l.desc ?? ''))) return 'power_chair';
+  if (rows.some((l) => isChairLine(l.desc ?? ''))) return 'chair';
   return 'accessories';
 }
 
@@ -85,9 +89,8 @@ function actionOf(sourceType: string): WorkAction {
 
 export function categoryOf(action: WorkAction, kind: ItemKind): string {
   if (action !== 'delivery' && action !== 'pickup') return ACTION_LABEL[action];
-  // לקוח חדש בלי הזמנה מקושרת: אין שורות, נספר כאספקה בלי פירוט פריט.
-  const k = kind === 'none' ? 'accessories' : kind;
-  return `${ACTION_LABEL[action]} · ${KIND_LABEL[k]}`;
+  // לקוח חדש בלי הזמנה מקושרת (אספקה שנשענת על פתיחת לקוח), או הזמנה בלי שורות: עמודה משלה, לא "אביזרים".
+  return `${ACTION_LABEL[action]} · ${KIND_LABEL[kind]}`;
 }
 
 function describe(lines: WorkLine[] | null | undefined): string {
@@ -112,7 +115,7 @@ export function toWorkItem(r: WorkStopRow): WorkItem {
     customer: r.customer_name ?? '',
     city: r.city ?? '',
     doc: r.call_number ?? r.doc ?? '',
-    what: action === 'service' ? (r.device_desc ?? '') : describe(lines),
+    what: action === 'service' ? (r.device_desc ?? '') : action === 'task' || action === 'other' ? (r.notes ?? '').trim() : describe(lines),
   };
 }
 
