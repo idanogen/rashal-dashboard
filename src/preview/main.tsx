@@ -1526,6 +1526,21 @@ if (view === 'form' || view === 'form-pdf') {
   }
 }
 
+/** ⭐ דוח עבודה לפי עובד (עמי 02/12/2026). `?view=work-report` (לחיצה על שורה פותחת פירוט). */
+import { WorkReportPage, WorkerDetail } from '@/pages/WorkReportPage';
+import { workReportFixture } from '@/preview/work-report-fixture';
+if (view === 'work-report') {
+  previewQc.setQueryData(['workReport', '2026-11'], workReportFixture());
+  VIEWS['work-report'] = <WorkReportPage />;
+}
+if (view === 'work-report-detail') {
+  VIEWS[view] = (
+    <div dir="rtl" className="mx-auto max-w-6xl p-4">
+      <WorkerDetail month="2026-11" driver="מוהנד" items={workReportFixture()} />
+    </div>
+  );
+}
+
 if (view && VIEWS[view]) {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

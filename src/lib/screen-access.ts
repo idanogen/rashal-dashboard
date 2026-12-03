@@ -65,6 +65,8 @@ export const SCREEN_ACCESS: ScreenAccess[] = [
   { path: '/performance',      label: 'ביצועי הצוות',      group: 'admin', allow: ['admin', 'management', 'team_manager'] },
   // ⭐ דוח בוקר (09/09/2026): מה סופק אתמול, מה לא ולמה, והמגמה. אותם
   // מדדים על אנשים בשמם כמו ביצועי הצוות, ולכן אותה הרשאה בדיוק.
+  // ⭐ דוח עבודה לפי עובד (עמי 02/12, עידן 03/12/2026): כמה כל עובד ביצע מכל סוג בחודש, לחשבונית של קבלן המשנה. מדדים על אנשים בשמם, לכן כמו ביצועי הצוות.
+  { path: '/work-report',      label: 'דוח עבודה לפי עובד', group: 'admin', allow: ['admin', 'management', 'team_manager'] },
   { path: '/morning',          label: 'דוח בוקר',          group: 'admin', allow: ['admin', 'management', 'team_manager'] },
   { path: '/inspections',      label: 'בדיקות מנופים',     group: 'admin', allow: STAFF },
   // ⭐ דוח איסופים לקופה (שלומי 17/11, עידן 18/11/2026): הקובץ שעובר לקופה ב-10 לחודש, משני מקורות בתקופת ההרצה. ת"ז של מבוטחים, לכן המשרד בלבד.

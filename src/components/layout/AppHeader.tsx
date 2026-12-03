@@ -60,6 +60,7 @@ const ADMIN_LINKS = [
   { to: '/surveys', label: '⭐ סקרי שביעות רצון' },
   { to: '/morning', label: '☀️ דוח בוקר' },
   { to: '/performance', label: '📊 ביצועי הצוות' },
+  { to: '/work-report', label: '🧾 דוח עבודה לפי עובד' },
   { to: '/collections', label: '💰 גיול חובות' },
   { to: '/pickups-report', label: '📦 דוח איסופים לקופה' },
   { to: '/inspections', label: 'בדיקות מנופים' },
