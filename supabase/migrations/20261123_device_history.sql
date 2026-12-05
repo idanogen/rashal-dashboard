@@ -100,7 +100,11 @@ begin
                      'src', 'tech', 'bucket', 'timeline-files',
                      'path', split_part(u.url, '/public/timeline-files/', 2),
                      'type', case when u.url ~* '\.(mp4|mov|3gp|webm)$' then 'video' else 'image' end,
-                     'at', t.created_at, 'by', t.user_name, 'ref', sc.priority_call_id) m
+                     'at', t.created_at, 'by', t.user_name, 'ref', sc.priority_call_id,
+                     -- ⭐ 05/12/2026: מוקטנת שמורה (media_thumbs), בלי render/image.
+                     'thumb', (select mt.thumb_path from public.media_thumbs mt
+                                where mt.bucket = 'timeline-files' and mt.made_at is not null
+                                  and mt.path = split_part(u.url, '/public/timeline-files/', 2))) m
               from timeline_events t
               cross join lateral jsonb_array_elements_text(coalesce(t.metadata->'imageUrls', '[]'::jsonb)) as u(url)
              where t.type = 'file_upload'

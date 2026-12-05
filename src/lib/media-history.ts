@@ -4,8 +4,9 @@
  * (שם: lib/forms/shared/media-history.ts). המסד בונה את הרשימה (`customer_media_history`).
  *
  * ⭐ "לא כבד": בממוצע תמונה שמורה היא 0.5MB (מהאפליקציה) עד 1MB (וואטסאפ). הרשת
- * מקבלת רק מוקטנת של כ-10KB מ-render/image, והתמונה בגודל מסך נטענת רק כשפותחים אחת.
- * 🔴 render/image עם width בלי height חותך: תמיד שניהם (לקח 2026).
+ * מקבלת רק מוקטנת שמורה של כ-7KB (`thumb`, נוצרת ב-rashal-media-thumbs), והמקור נטען
+ * רק כשפותחים אחת. 🔴 05/12/2026: בלי render/image של סופבייס (מכסה של 100 במחזור).
+ * פריט בלי מוקטנת עדיין (דקות אחרי ההעלאה) מוצג מהמקור.
  */
 
 export interface PastMedia {
@@ -18,6 +19,8 @@ export interface PastMedia {
   by: string | null;
   /** מספר הקריאה או ההזמנה (SC… / SO…), כשידוע. */
   ref: string | null;
+  /** נתיב המוקטנת השמורה באותו דלי, כשכבר נוצרה. */
+  thumb: string | null;
 }
 
 export interface PastMediaPage {
@@ -28,20 +31,17 @@ export interface PastMediaPage {
 
 export const PAST_MEDIA_PAGE = 24;
 
-export interface MediaTransform {
-  width: number;
-  height: number;
-  resize: 'cover' | 'contain';
-  quality: number;
-}
-
-/** ריבוע ברשת: חיתוך למילוי. */
-export const THUMB_TRANSFORM: MediaTransform = { width: 240, height: 240, resize: 'cover', quality: 60 };
-/** תמונה אחת פתוחה: מלאה, עד 1280 בצד הארוך. */
-export const FULL_TRANSFORM: MediaTransform = { width: 1280, height: 1280, resize: 'contain', quality: 75 };
-
-/** הדלי של מה שצולם מהאפליקציה ציבורי (getPublicUrl עם transform); wa-media פרטי ודורש חתימה. */
+/** הדלי של מה שצולם מהאפליקציה ציבורי (getPublicUrl); wa-media פרטי ודורש חתימה. */
 export const PUBLIC_MEDIA_BUCKET = 'timeline-files';
+
+/**
+ * מה נטען לאריח: המוקטנת השמורה, ואם עוד אין, המקור עצמו (תמונה). סרטון בלי מוקטנת = null
+ * (אריח עם סימן הפעלה). 🔴 אף פעם לא render/image.
+ */
+export function tilePathOf(m: Pick<PastMedia, 'type' | 'path' | 'thumb'>): string | null {
+  if (m.thumb) return m.thumb;
+  return m.type === 'image' ? m.path : null;
+}
 
 /** מפתח יחיד לקובץ, גם כשאותו נתיב קיים בשני דליים. */
 export const pastMediaKey = (m: Pick<PastMedia, 'bucket' | 'path'>) => `${m.bucket}/${m.path}`;
@@ -61,6 +61,7 @@ export function parsePastMedia(raw: unknown): PastMediaPage {
         at: x.at as string,
         by: typeof x.by === 'string' && x.by.trim() ? x.by : null,
         ref: typeof x.ref === 'string' && x.ref.trim() ? x.ref : null,
+        thumb: typeof x.thumb === 'string' && x.thumb.trim() ? x.thumb : null,
       })),
     total: typeof r.total === 'number' ? r.total : Number(r.total) || 0,
     customerNumber: typeof r.customer_number === 'string' ? r.customer_number : null,

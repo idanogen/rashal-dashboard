@@ -26,6 +26,7 @@ export interface DeviceMedia {
   at: string;
   by: string | null;
   ref: string | null;
+  thumb: string | null;
 }
 
 export interface DeviceCall {
@@ -85,6 +86,7 @@ export function parseDeviceHistory(raw: unknown): DeviceHistory {
           at: m.at as string,
           by: str(m.by),
           ref: str(m.ref),
+          thumb: str(m.thumb),
         })),
     }));
   return {

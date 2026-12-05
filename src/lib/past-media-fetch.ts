@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import {
-  FULL_TRANSFORM, PAST_MEDIA_PAGE, PUBLIC_MEDIA_BUCKET, THUMB_TRANSFORM, parsePastMedia, pastMediaKey,
+  PAST_MEDIA_PAGE, PUBLIC_MEDIA_BUCKET, parsePastMedia, pastMediaKey, tilePathOf,
   type PastMedia, type PastMediaPage,
 } from './media-history';
 
@@ -34,43 +34,37 @@ export interface PastMediaUrls {
 }
 
 /**
- * כתובות לעמוד אחד: מוקטנת לכל פריט (כ-10KB), ובגודל מסך לפתיחה. הדלי הציבורי
- * לא דורש בקשה לשרת; בדלי הפרטי חתימה לכל מוקטנת (render/image לא נחתם באצווה)
- * ואצווה אחת לקבצים המלאים. 🔴 סרטון אין לו מוקטנת, רק אריח עם סימן הפעלה.
+ * כתובות לעמוד אחד: לאריח המוקטנת השמורה (כ-7KB, `tilePathOf`), ולפתיחה המקור.
+ * הדלי הציבורי לא דורש בקשה לשרת; בדלי הפרטי חתימה אחת באצווה לכל הנתיבים.
+ * 🔴 05/12/2026: בלי render/image של סופבייס (מכסה של 100 במחזור, עידן).
  */
 export async function pastMediaUrls(items: PastMedia[]): Promise<PastMediaUrls> {
   const thumb: Record<string, string> = {};
   const full: Record<string, string> = {};
-  const pub = supabase.storage.from(PUBLIC_MEDIA_BUCKET);
-  const priv = items.filter((m) => m.bucket !== PUBLIC_MEDIA_BUCKET);
-  for (const m of items.filter((x) => x.bucket === PUBLIC_MEDIA_BUCKET)) {
-    const k = pastMediaKey(m);
-    if (m.type === 'image') {
-      thumb[k] = pub.getPublicUrl(m.path, { transform: THUMB_TRANSFORM }).data.publicUrl;
-      full[k] = pub.getPublicUrl(m.path, { transform: FULL_TRANSFORM }).data.publicUrl;
-    } else {
-      full[k] = pub.getPublicUrl(m.path).data.publicUrl;
-    }
-  }
   const byBucket = new Map<string, PastMedia[]>();
-  for (const m of priv) byBucket.set(m.bucket, [...(byBucket.get(m.bucket) ?? []), m]);
+  for (const m of items) byBucket.set(m.bucket, [...(byBucket.get(m.bucket) ?? []), m]);
   await Promise.all(
     [...byBucket.entries()].map(async ([bucket, list]) => {
       const store = supabase.storage.from(bucket);
-      const [signedFull, ...thumbs] = await Promise.all([
-        store.createSignedUrls(list.map((m) => m.path), SIGNED_SECONDS),
-        ...list.map((m) =>
-          m.type === 'image'
-            ? store.createSignedUrl(m.path, SIGNED_SECONDS, { transform: THUMB_TRANSFORM })
-            : Promise.resolve(null),
-        ),
-      ]);
-      for (const s of signedFull.data ?? []) {
-        if (s.path && s.signedUrl) full[`${bucket}/${s.path}`] = s.signedUrl;
+      const tiles = list.map(tilePathOf);
+      if (bucket === PUBLIC_MEDIA_BUCKET) {
+        list.forEach((m, i) => {
+          const k = pastMediaKey(m);
+          full[k] = store.getPublicUrl(m.path).data.publicUrl;
+          if (tiles[i]) thumb[k] = store.getPublicUrl(tiles[i]!).data.publicUrl;
+        });
+        return;
       }
+      const paths = [...new Set([...list.map((m) => m.path), ...tiles.filter((t): t is string => !!t)])];
+      const { data } = await store.createSignedUrls(paths, SIGNED_SECONDS);
+      const signed = new Map<string, string>();
+      for (const s of data ?? []) if (s.path && s.signedUrl) signed.set(s.path, s.signedUrl);
       list.forEach((m, i) => {
-        const url = thumbs[i]?.data?.signedUrl;
-        if (url) thumb[pastMediaKey(m)] = url;
+        const k = pastMediaKey(m);
+        const f = signed.get(m.path);
+        if (f) full[k] = f;
+        const t = tiles[i] ? signed.get(tiles[i]!) : undefined;
+        if (t) thumb[k] = t;
       });
     }),
   );

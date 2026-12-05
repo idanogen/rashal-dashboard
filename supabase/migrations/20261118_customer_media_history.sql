@@ -117,15 +117,20 @@ begin
          coalesce((select jsonb_agg(jsonb_build_object(
                      'src', p.src, 'bucket', p.bucket, 'path', p.path,
                      'type', p.mtype,
-                     'at', p.at, 'by', p.by, 'ref', p.ref) order by p.at desc)
+                     'at', p.at, 'by', p.by, 'ref', p.ref,
+                     'thumb', mt.thumb_path) order by p.at desc)
                    from (select * from allm where p_before is null or at <= p_before
-                          order by at desc limit v_lim) p), '[]'::jsonb)
+                          order by at desc limit v_lim) p
+                   left join public.media_thumbs mt
+                     on mt.bucket = p.bucket and mt.path = p.path and mt.made_at is not null), '[]'::jsonb)
     into v_total, v_items;
 
   return jsonb_build_object('items', v_items, 'total', v_total, 'customer_number', v_num);
 end;
 $$;
 
+-- ⭐ 05/12/2026: `thumb` = מוקטנת שמורה באותו דלי (media_thumbs, 20261205_media_thumbs.sql),
+-- רק כשכבר נוצרה. בלעדיה המסך מציג את המקור, אף פעם לא render/image.
 revoke all on function public.customer_media_history(uuid, uuid, text, timestamptz, int) from public, anon;
 grant execute on function public.customer_media_history(uuid, uuid, text, timestamptz, int) to authenticated;
 
