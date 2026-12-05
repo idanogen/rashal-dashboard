@@ -90,7 +90,7 @@ revoke all on function public.media_thumb_done(text, text, text, text) from publ
 grant execute on function public.media_thumb_claim(int) to service_role;
 grant execute on function public.media_thumb_done(text, text, text, text) to service_role;
 
--- הקרון: כל דקה, 15 תמונות לריצה (נמדד 05/12: 5 תמונות ב-3 שניות בענן). הפקודה עם הסוד חיה במסד (public.sync_secret()), כמו שאר הקרונים.
+-- הקרון: כל דקה, 30 תמונות לריצה (נמדד 05/12: 15 תמונות ב-7.7 שניות בענן). הפקודה עם הסוד חיה במסד (public.sync_secret()), כמו שאר הקרונים.
 select cron.unschedule('rashal-media-thumbs') where exists (select 1 from cron.job where jobname = 'rashal-media-thumbs');
 select cron.schedule('rashal-media-thumbs', '* * * * *', $cron$
   select net.http_post(
@@ -98,5 +98,5 @@ select cron.schedule('rashal-media-thumbs', '* * * * *', $cron$
     headers := jsonb_build_object('Content-Type', 'application/json',
       'Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1a3N0Znh0em55bWZraXJkbXR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYyNDQ2MjMsImV4cCI6MjA5MTgyMDYyM30.oF-pwjnAki4LiDE8nLa6SIjHHP_tLvsoZwEyxlu2f6E',
       'x-sync-secret', public.sync_secret()),
-    body := '{"trigger":"cron"}'::jsonb, timeout_milliseconds := 60000)
+    body := '{"trigger":"cron","limit":30}'::jsonb, timeout_milliseconds := 60000)
 $cron$);
