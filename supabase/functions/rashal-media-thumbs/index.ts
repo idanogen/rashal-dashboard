@@ -3,7 +3,7 @@
 // שהמכסה שלה בארגון 100 תמונות במחזור ותקרת ההוצאה דלוקה.)
 // המוקטנת נשמרת באותו דלי בנתיב `_thumbs/<המקור>.jpg`, ונרשמת ב-media_thumbs.
 // customer_media_history מחזירה אותה בשדה thumb, והמסכים לא קוראים יותר ל-render/image.
-// קרון rashal-media-thumbs כל 2 דקות: חדשות קודם, ומילוי לאחור של הישנות באותה ריצה.
+// קרון rashal-media-thumbs כל דקה: חדשות קודם, ומילוי לאחור של הישנות באותה ריצה.
 // 🔴 תפיסה לפני עיבוד (media_thumb_claim מעלה attempts): תמונה שמפילה את הריצה (זיכרון/CPU)
 // נעצרת אחרי 3 ניסיונות ולא חוזרת לנצח; מה שלא הגיע לתורו בתקציב הזמן משוחרר (media_thumb_release). 🔴 jpeg:size מפענח JPEG בהקטנה (8MB: 750ms → 120ms).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";

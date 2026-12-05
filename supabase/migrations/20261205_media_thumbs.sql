@@ -90,9 +90,9 @@ revoke all on function public.media_thumb_done(text, text, text, text) from publ
 grant execute on function public.media_thumb_claim(int) to service_role;
 grant execute on function public.media_thumb_done(text, text, text, text) to service_role;
 
--- הקרון: כל 2 דקות. הפקודה עם הסוד חיה במסד (public.sync_secret()), כמו שאר הקרונים.
+-- הקרון: כל דקה, 15 תמונות לריצה (נמדד 05/12: 5 תמונות ב-3 שניות בענן). הפקודה עם הסוד חיה במסד (public.sync_secret()), כמו שאר הקרונים.
 select cron.unschedule('rashal-media-thumbs') where exists (select 1 from cron.job where jobname = 'rashal-media-thumbs');
-select cron.schedule('rashal-media-thumbs', '*/2 * * * *', $cron$
+select cron.schedule('rashal-media-thumbs', '* * * * *', $cron$
   select net.http_post(
     url := 'https://kukstfxtznymfkirdmty.supabase.co/functions/v1/rashal-media-thumbs',
     headers := jsonb_build_object('Content-Type', 'application/json',
