@@ -62,7 +62,7 @@ import { CustomerCommentsList } from '@/components/surveys/CustomerCommentsList'
 import { SurveyDetailSheet } from '@/components/surveys/SurveyDetailSheet';
 import { InboxBoard } from '@/components/wa/InboxBoard';
 import { TeamPerformancePage } from '@/pages/TeamPerformancePage';
-import { ImageThumb } from '@/components/wa/InboxBoard';
+import { ImageThumb } from '@/components/wa/InboxMedia';
 import type { CalendarStop } from '@/types/calendar-stop';
 import { WeeklyTargetStrip } from '@/components/management/WeeklyTargetStrip';
 import { deliveryTargetStatus as dts } from '@/lib/delivery-target';

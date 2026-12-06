@@ -17,19 +17,14 @@ import { surveyMark, SURVEY_TONE } from '@/lib/survey-badge';
 import {
   Search,
   Clock,
-  Paperclip,
   Send,
   Lock,
   Loader2,
   FileText,
-  Image as ImageIcon,
-  Film,
-  Mic,
   Link2,
   Copy,
   Check,
   PhoneOff,
-  Download,
 } from 'lucide-react';
 import {
   fetchInbox,
@@ -37,8 +32,6 @@ import {
   sendText,
   markThreadRead,
   logWaUiOpen,
-  attachmentUrl,
-  attachmentDownloadUrl,
   authorLabel,
   waitLabel,
   type InboxItem,
@@ -59,6 +52,7 @@ import {
   WA_LIST_FOCUS_STALE_MS,
 } from '@/lib/wa-inbox-query';
 import { useIdle } from '@/hooks/useIdle';
+import { AttachmentPill, ImageThumb } from '@/components/wa/InboxMedia';
 
 /**
  * תיבת השיחות של ר.שעל.
@@ -101,129 +95,6 @@ const STATUS_TEXT: Record<string, string> = {
   read: 'נקרא',
   failed: 'נכשל',
 };
-
-/**
- * ⭐ **הכתובת החתומה נשמרת במטמון של react-query ולא נמשכת בכל ציור.**
- * השרשור מתרענן כל כמה שניות, ובלי מטמון כל רענון היה מבקש חתימה חדשה
- * לכל תמונה, והתמונה הייתה מהבהבת. החתימה חיה חמש דקות, ולכן היא נחשבת
- * טרייה ארבע: העדכון תמיד מקדים את הפקיעה.
- */
-const MEDIA_STALE_MS = 4 * 60 * 1000;
-
-function useAttachmentUrl(messageId: string, index: number, enabled: boolean) {
-  return useQuery({
-    queryKey: ['wa-media', messageId, index],
-    queryFn: () => attachmentUrl(messageId, index),
-    enabled,
-    staleTime: MEDIA_STALE_MS,
-    gcTime: MEDIA_STALE_MS,
-    refetchOnWindowFocus: false,
-    retry: 1,
-  });
-}
-
-const KIND_ICON = {
-  pdf: FileText,
-  image: ImageIcon,
-  video: Film,
-  audio: Mic,
-  file: Paperclip,
-} as const;
-
-function AttachmentPill({ messageId, att }: { messageId: string; att: WaAttachment }) {
-  const [busy, setBusy] = useState(false);
-  const Icon = KIND_ICON[att.kind] ?? Paperclip;
-
-  async function open() {
-    setBusy(true);
-    try {
-      const url = await attachmentUrl(messageId, att.index);
-      window.open(url, '_blank', 'noopener');
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'לא הצלחתי לפתוח את הקובץ');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <button
-      onClick={open}
-      disabled={busy}
-      title={att.ready ? 'פתח את הקובץ' : 'הקובץ לא הועתק אלינו'}
-      className={`mt-1.5 flex w-full items-center gap-1.5 rounded-lg border border-slate-900/10 px-2 py-1 text-xs transition hover:bg-white disabled:opacity-60 ${
-        att.ready ? 'bg-white/70' : 'bg-white/40 text-muted-foreground'
-      }`}
-    >
-      {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Icon className="h-3 w-3 shrink-0" />}
-      <bdi className="truncate">{att.name}</bdi>
-    </button>
-  );
-}
-
-/**
- * תמונה מוצגת קטנה בתוך הבועה, ולא כשורת אטב.
- *
- * 🔴 **"קובץ מצורף" על תמונה הוא מסך שמסתיר את מה שהלקוח שלח.** לקוח
- * ששולח צילום של תקלה, של מד מונה או של חתימה מצפה שיראו אותו, ולחיצה
- * שפותחת לשונית חדשה בשביל כל תמונה היא מס על כל שיחה.
- *
- * ⭐ ואם החתימה נכשלה או שהתמונה לא נטענה, יורדים חזרה לשורת האטב.
- * ריבוע שבור הוא בדיוק סוג הכשל השקט שמלמד לא לסמוך על המסך.
- */
-export function ImageThumb({ messageId, att }: { messageId: string; att: WaAttachment }) {
-  const [broken, setBroken] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const { data: url, isError } = useAttachmentUrl(messageId, att.index, !broken);
-
-  // שמירה למחשב בלחיצה אחת (בקשת עידן, 31/08/2026): כתובת חתומה עם
-  // content-disposition של הורדה, והדפדפן שומר בלי לעזוב את המסך.
-  async function save() {
-    setSaving(true);
-    try {
-      const dl = await attachmentDownloadUrl(messageId, att.index);
-      const a = document.createElement('a');
-      a.href = dl;
-      a.rel = 'noopener';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'לא הצלחתי לשמור את הקובץ');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  if (isError || broken) return <AttachmentPill messageId={messageId} att={att} />;
-  if (!url) return <div className="mt-1.5 h-28 w-40 animate-pulse rounded-lg bg-slate-900/5" />;
-
-  return (
-    <div className="relative mt-1.5 w-fit">
-      <button
-        onClick={() => window.open(url, '_blank', 'noopener')}
-        title="פתח בגודל מלא"
-        className="block overflow-hidden rounded-lg border border-slate-900/10 transition hover:opacity-90"
-      >
-        <img
-          src={url}
-          alt={att.name}
-          loading="lazy"
-          onError={() => setBroken(true)}
-          className="max-h-56 w-auto max-w-full object-contain"
-        />
-      </button>
-      <button
-        onClick={save}
-        disabled={saving}
-        title="שמור למחשב"
-        className="absolute end-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-sm ring-1 ring-slate-900/10 transition hover:bg-white disabled:opacity-60"
-      >
-        {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-      </button>
-    </div>
-  );
-}
 
 /**
  * הקישור שהלקוח קיבל, מוצג ולא לחיץ.
