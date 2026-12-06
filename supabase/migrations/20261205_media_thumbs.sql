@@ -100,3 +100,34 @@ select cron.schedule('rashal-media-thumbs', '* * * * *', $cron$
       'x-sync-secret', public.sync_secret()),
     body := '{"trigger":"cron","limit":30}'::jsonb, timeout_milliseconds := 60000)
 $cron$);
+
+-- פעמון בוואצ'דוג (06/12/2026, #1603): תמונה בלי מוקטנת מעל 30 דקות = הקרון או הפונקציה לא רצים;
+-- תמונה שנעצרה אחרי 3 ניסיונות = קובץ שלא נפתח (נשאר במסך כמקור). rashal-watchdog/media-thumbs-check.ts.
+create or replace function public.media_thumb_health(p_stale_min int default 30)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with imgs as (
+    select o.bucket_id, o.name, o.created_at, t.made_at, t.attempts, t.error
+      from storage.objects o
+      left join public.media_thumbs t on t.bucket = o.bucket_id and t.path = o.name
+     where o.bucket_id in ('timeline-files', 'wa-media')
+       and o.metadata->>'mimetype' in ('image/jpeg', 'image/png', 'image/webp')
+       and o.name not like '\_thumbs/%'
+  )
+  select jsonb_build_object(
+    'stale', (select count(*) from imgs where made_at is null and coalesce(attempts, 0) < 3
+                and created_at < now() - make_interval(mins => p_stale_min)),
+    'oldest_stale_at', (select min(created_at) from imgs where made_at is null and coalesce(attempts, 0) < 3
+                and created_at < now() - make_interval(mins => p_stale_min)),
+    'parked', (select count(*) from imgs where made_at is null and attempts >= 3),
+    'parked_sample', (select coalesce(jsonb_agg(x), '[]'::jsonb) from (
+                select bucket_id as bucket, name as path, left(error, 200) as error
+                  from imgs where made_at is null and attempts >= 3 order by created_at desc limit 5) x),
+    'last_made_at', (select max(made_at) from public.media_thumbs));
+$$;
+revoke all on function public.media_thumb_health(int) from public, anon, authenticated;
+grant execute on function public.media_thumb_health(int) to service_role;

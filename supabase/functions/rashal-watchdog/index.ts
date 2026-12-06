@@ -12,6 +12,7 @@ import { PARKED_JOB, checkParkedPushes } from "./parked-check.ts";
 import { DRIVER_JOB, checkDriverNameWrites } from "./driver-name-check.ts";
 import { SCREEN_JOB, checkScreenLoads } from "./screen-loads-check.ts";
 import { STUCK_JOB, checkStuckActions } from "./stuck-actions-check.ts";
+import { THUMBS_JOB, checkMediaThumbs } from "./media-thumbs-check.ts";
 import { sweepSyncRuns } from "./svc-health.ts";
 import { shouldMarkOk } from "./alert-state.ts";
 import { requireSecret } from "../_shared/require-secret.ts";
@@ -327,8 +328,16 @@ Deno.serve(async (req: Request) => {
     console.error("[watchdog] stuck-actions check crashed", e);
   }
 
+  // מוקטנות שמורות של תמונות העבר (06/12/2026): בלעדיהן המסך עובד אבל כבד, ושום דבר לא נשבר בקול.
+  try {
+    report[THUMBS_JOB] = await checkMediaThumbs(now, alerts.get(THUMBS_JOB), { sb, sendEmail, wrap, realertHours: REALERT_HOURS });
+  } catch (e) {
+    report[THUMBS_JOB] = `check crashed: ${e instanceof Error ? e.message : String(e)}`;
+    console.error("[watchdog] media-thumbs check crashed", e);
+  }
+
   // פעמון לכל פריט חוזר ל-ok כשהבדיקה נקייה, אחרת מרכז השירות רואה התראה תקועה (21/11).
-  for (const job of [PARKED_JOB, DRIVER_JOB, STUCK_JOB]) {
+  for (const job of [PARKED_JOB, DRIVER_JOB, STUCK_JOB, THUMBS_JOB]) {
     if (!shouldMarkOk(report[job], alerts.get(job))) continue;
     await sb.from("sync_alerts").upsert({ job, state: "ok", last_recovered_at: now.toISOString(), updated_at: now.toISOString() });
   }
