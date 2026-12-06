@@ -36,7 +36,6 @@ import {
   waitLabel,
   type InboxItem,
   type WaMessage,
-  type WaAttachment,
   type WaButton,
   type WaSurface,
 } from '@/lib/wa-inbox';

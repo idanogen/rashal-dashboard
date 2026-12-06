@@ -7,6 +7,11 @@ import { Download, FileText, Film, Image as ImageIcon, Loader2, Mic, Paperclip, 
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { attachmentUrl, attachmentDownloadUrl, type WaAttachment } from '@/lib/wa-inbox';
 
+const ROUND_BTN = 'flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow '
+  + 'ring-1 ring-slate-900/10 hover:bg-white disabled:opacity-60';
+const SAVE_ON_THUMB = 'absolute end-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 '
+  + 'text-slate-700 shadow-sm ring-1 ring-slate-900/10 transition hover:bg-white disabled:opacity-60';
+
 /**
  * ⭐ **הכתובת החתומה נשמרת במטמון של react-query ולא נמשכת בכל ציור.**
  * השרשור מתרענן כל כמה שניות, ובלי מטמון כל רענון היה מבקש חתימה חדשה
@@ -56,7 +61,8 @@ export function AttachmentPill({ messageId, att }: { messageId: string; att: WaA
       onClick={open}
       disabled={busy}
       title={att.ready ? 'פתח את הקובץ' : 'הקובץ לא הועתק אלינו'}
-      className={`mt-1.5 flex w-full items-center gap-1.5 rounded-lg border border-slate-900/10 px-2 py-1 text-xs transition hover:bg-white disabled:opacity-60 ${
+      className={`mt-1.5 flex w-full items-center gap-1.5 rounded-lg border border-slate-900/10 px-2 py-1 text-xs ${
+        'transition hover:bg-white disabled:opacity-60'} ${
         att.ready ? 'bg-white/70' : 'bg-white/40 text-muted-foreground'
       }`}
     >
@@ -124,7 +130,7 @@ export function ImageThumb({ messageId, att }: { messageId: string; att: WaAttac
         onClick={save}
         disabled={saving}
         title="שמור למחשב"
-        className="absolute end-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow-sm ring-1 ring-slate-900/10 transition hover:bg-white disabled:opacity-60"
+        className={SAVE_ON_THUMB}
       >
         {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
       </button>
@@ -138,10 +144,11 @@ export function ImageThumb({ messageId, att }: { messageId: string; att: WaAttac
           <DialogTitle className="sr-only">{att.name}</DialogTitle>
           <img src={url} alt={att.name} className="h-[85vh] w-auto max-w-[92vw] rounded-lg object-contain" />
           <div className="absolute end-2 top-2 flex gap-1.5">
-            <button type="button" onClick={save} disabled={saving} title="שמור למחשב" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow ring-1 ring-slate-900/10 hover:bg-white disabled:opacity-60">
+            <button type="button" onClick={save} disabled={saving} title="שמור למחשב"
+              className={ROUND_BTN}>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             </button>
-            <button type="button" onClick={() => setZoom(false)} aria-label="סגירה" className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow ring-1 ring-slate-900/10 hover:bg-white disabled:opacity-60">
+            <button type="button" onClick={() => setZoom(false)} aria-label="סגירה" className={ROUND_BTN}>
               <X className="h-4 w-4" />
             </button>
           </div>
