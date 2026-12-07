@@ -1526,6 +1526,9 @@ if (view === 'form' || view === 'form-pdf') {
   }
 }
 
+/** ⭐ החלון החוסם של קריאת מנוף חדשה מעל מסך הסדרן המלא (07/12/2026). `?view=crane-alert` (`&n=3`, `&dialog=1`). */
+import { CraneAlertScene } from '@/preview/CraneAlertScene';
+if (view === 'crane-alert') VIEWS[view] = <CraneAlertScene />;
 /** ⭐ דוח עבודה לפי עובד (עמי 02/12/2026). `?view=work-report` (לחיצה על שורה פותחת פירוט). */
 import { WorkReportPage, WorkerDetail } from '@/pages/WorkReportPage';
 import { workReportFixture } from '@/preview/work-report-fixture';

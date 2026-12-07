@@ -35,7 +35,7 @@ const RECONNECT_DELAYS_MS = [3_000, 8_000, 20_000, 45_000];
 const TABLE_KEYS: Array<[table: string, keys: string[]]> = [
   ['orders', ['orders']],
   ['routes', ['routes']],
-  ['service_calls', ['serviceCalls']],
+  ['service_calls', ['serviceCalls', 'craneCallAlerts']],
   ['calendar_stops', ['calendarStops']],
   ['pickups', ['pickups']],
   ['whatsapp_inbound', ['wa-thread', 'wa-inbox']],

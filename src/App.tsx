@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { trackScreen } from './lib/telemetry';
 import { Toaster } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
+import { CraneCallAlertGate } from '@/components/crane/CraneCallAlertGate';
 import { DriverShell } from '@/components/layout/DriverShell';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ManagementDashboard } from '@/pages/ManagementDashboard';
@@ -116,6 +117,7 @@ function App() {
                 <ProtectedRoute>
                   <RedirectDriversHome>
                     <GlobalChatProvider>
+                    <CraneCallAlertGate />
                     <AppShell>
                       <Routes>
                         {/* שורש: סדרן ממשיך למסך הסדרן, שאר הצוות רואה את הדשבורד */}
