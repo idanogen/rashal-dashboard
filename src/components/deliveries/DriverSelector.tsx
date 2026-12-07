@@ -75,7 +75,8 @@ export function DriverSelector({
                 disabled:cursor-not-allowed disabled:from-muted disabled:to-muted disabled:opacity-60 disabled:hover:shadow-none disabled:hover:ring-0"
               onClick={() => onSelectDriver(name)}
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border bg-background/80 text-primary shadow-sm transition-transform group-hover:scale-110">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg border bg-background/80 text-primary shadow-sm
+                transition-transform group-hover:scale-110">
                 <Truck className="h-5 w-5" />
               </div>
               <span className="text-sm font-medium">{name}</span>
