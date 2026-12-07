@@ -151,7 +151,7 @@ function AbsenceDialogBody({ open, onClose, existing, presetAssignee }: Props) {
                 <Input id="abs-t2" type="time" dir="ltr" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
               </div>
               <p className="col-span-2 text-xs text-muted-foreground">
-                עבודה בלי חלון שעות לא תשובץ לו בימים האלה.
+                אפשר לשבץ לו בימים האלה. חלון שעות שנופל על השעות האלה ייחסם בתיאום.
               </p>
             </div>
           )}

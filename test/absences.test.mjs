@@ -67,10 +67,11 @@ test('🔴 השער נבדק על עובד, יום ושעות, ואין בו פ�
   assert.match(gate, /not exists \(select 1 from public\.assignees x where x\.name = old\.driver\)/, 'שינוי שם עובד לא נחסם');
 });
 
-test('🔴 עבודה בלי חלון שעות ביום של היעדרות חלקית נחסמת (הכרעה 3)', () => {
+test('🔴 ביום של היעדרות חלקית מותר לשבץ בלי שעות; רק שעות חופפות נחסמות (עידן 07/12)', () => {
   const covers = sqlFn('absence_covers');
-  assert.match(covers, /היעדרות חלקית ועבודה בלי שעות: נחסמת/);
-  assert.match(covers, /return true;\s+-- היעדרות חלקית/);
+  assert.match(covers, /היעדרות חלקית ועבודה בלי שעות: מותר/);
+  assert.match(covers, /\(:\\d\{2\}\)\?\$/, "גם '09:00:00' נקרא כשעה");
+  assert.match(covers, /return s < a\.end_time and a\.start_time < e;/);
 });
 
 test('🔴 כל בורר עובד במסך הסדרן מקבל את היום, אחרת עובד בחופש נראה פנוי', () => {
