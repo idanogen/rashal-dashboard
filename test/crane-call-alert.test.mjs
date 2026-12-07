@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { HOLD_MS, mapAlertRows, holdCompleted, alertTabTitle, alertPlace, newestId } from '../src/lib/crane-call-alert.ts';
+import { HOLD_MS, mapAlertRows, holdCompleted, alertTabTitle, alertPlace } from '../src/lib/crane-call-alert.ts';
 import { CRANE_MODEL_RE } from '../src/lib/crane-identity.ts';
 
 const sql = readFileSync(new URL('../supabase/migrations/20261207_crane_call_alerts.sql', import.meta.url), 'utf8');
@@ -34,8 +34,6 @@ test('כותרת הלשונית, כתובת והאחרונה שהגיעה', () =
   assert.equal(alertPlace({ address: 'הנשיא 14, חיפה', city: 'חיפה' }), 'הנשיא 14, חיפה');
   assert.equal(alertPlace({ address: null, city: 'חיפה' }), 'חיפה');
   assert.equal(alertPlace({ address: null, city: null }), '');
-  assert.equal(newestId([]), null);
-  assert.equal(newestId([{ callId: 'a' }, { callId: 'b' }]), 'b');
 });
 
 test('זיהוי מנוף במסד זהה לזיהוי בקוד (crane-identity.ts)', () => {
@@ -58,4 +56,5 @@ test('המיגרציה: הטריגר על טבלת הסנכרון בולע חר�
   const fn = sql.slice(sql.indexOf('function public.crane_call_alert_record'), sql.indexOf('create trigger trg_crane_call_alert'));
   assert.match(fn, /exception when others then/);
   assert.match(fn, /interval '3 days'/);
+  assert.match(fn, /tg_op = 'UPDATE' and old\.device_name is not distinct from new\.device_name/, 'עדכון בלי שינוי שם מכשיר אינו הגעה');
 });

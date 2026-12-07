@@ -59,6 +59,11 @@ language plpgsql security definer
 set search_path = public
 as $$
 begin
+  -- 🔴 הסנכרון שולח את `device_name` בכל כתיבה, גם כשלא השתנה. עדכון כזה אינו הגעה:
+  -- בלי הבדיקה, קריאה מלפני המיגרציה הייתה קופצת כ"חדשה" בשינוי הסטטוס הבא שלה.
+  if tg_op = 'UPDATE' and old.device_name is not distinct from new.device_name then
+    return new;
+  end if;
   -- קריאה ישנה שנכנסת עכשיו (השלמה לאחור, רענון לפי מספרים) אינה "חדשה".
   if coalesce(new.created_at, now()) < now() - interval '3 days' then
     return new;

@@ -76,8 +76,3 @@ export function alertPlace(a: Pick<CraneCallAlert, 'address' | 'city'>): string 
   if (a.address && a.city && !a.address.includes(a.city)) return `${a.address}, ${a.city}`;
   return a.address ?? a.city ?? '';
 }
-
-/** האחרונה שהגיעה, כדי לדעת אם להקפיץ התראת דפדפן על קריאה שעוד לא הוצגה. */
-export function newestId(alerts: CraneCallAlert[]): string | null {
-  return alerts.length ? alerts[alerts.length - 1].callId : null;
-}

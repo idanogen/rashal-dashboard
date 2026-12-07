@@ -50,12 +50,15 @@ export function CraneCallAlertView({ alerts, onAck, onOpen }: Props) {
     }, HOLD_MS);
   };
   const stop = () => {
-    if (!holdId.current) return;
+    const id = holdId.current;
+    if (!id) return;
     window.clearTimeout(timer.current);
+    // 🔴 שחרור בדיוק כשהפס מתמלא יכול להקדים את הטיימר: אם הזמן עבר, מאשרים כאן ולא מפספסים.
     const done = holdCompleted(startedAt.current, Date.now());
     holdId.current = null;
     setHolding(false);
-    if (!done) setShortFor(cur.callId);
+    if (done) onAck(id);
+    else setShortFor(id);
   };
   const isHoldKey = (k: string) => k === ' ' || k === 'Enter';
   const place = alertPlace(cur);

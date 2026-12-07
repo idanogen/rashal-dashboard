@@ -65,7 +65,8 @@ export function CraneCallAlertGate() {
       </div>
     );
   }
-  if (openCall) {
+  // הקריאה שנפתחה לצפייה כבר לא ברשימה (אושרה ממסך אחר, בוטלה): חוזרים לחלון ולא לכרטיס ישן.
+  if (openCall && alerts.some((a) => a.callId === openCall.callId)) {
     const call: ServiceCall = {
       id: openCall.callId,
       customerName: openCall.customerName,
