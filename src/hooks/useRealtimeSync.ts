@@ -36,7 +36,9 @@ const TABLE_KEYS: Array<[table: string, keys: string[]]> = [
   ['orders', ['orders']],
   ['routes', ['routes']],
   ['service_calls', ['serviceCalls', 'craneCallAlerts']],
-  ['calendar_stops', ['calendarStops']],
+  ['calendar_stops', ['calendarStops', 'absenceConflicts']],
+  // היעדרויות (07/12/2026): הלוח ובוררי העובד אצל כל המשרד מתעדכנים כשמסמנים.
+  ['assignee_absences', ['absences', 'absenceConflicts']],
   ['pickups', ['pickups']],
   ['whatsapp_inbound', ['wa-thread', 'wa-inbox']],
   ['whatsapp_outbound', ['wa-thread', 'wa-inbox']],

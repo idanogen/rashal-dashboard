@@ -8,6 +8,9 @@ import type { StopDocState } from '@/hooks/useStopDocs';
 import { toLocalDateStr } from '@/lib/calendar-meta';
 import { CalendarDayDropZone } from '@/components/deliveries/CalendarDayDropZone';
 import { CalendarStopCard } from '@/components/deliveries/CalendarStopCard';
+import { AbsentBadge, DayAbsenceBands } from '@/components/absences/DayAbsenceBands';
+import { useAbsenceConflicts, useAbsences } from '@/hooks/useAbsences';
+import { absencesOnDay } from '@/lib/absence-rules';
 
 /**
  * עמודת יום ביומן: יום שעבר מכווץ כפס צר, אחרת כותרת היום, קבוצות הנהגים
@@ -46,6 +49,9 @@ export function CalendarDayColumn({
   onRemoveOrder, onResolveStop, onMoveStop, setCoordinationStop, setInfoStop, setEditStop, docsByCall, docsByStop,
 }: CalendarDayColumnProps) {
   const dateStr = toLocalDateStr(day);
+  // היעדרויות (07/12/2026): פס אפור לכל מי שלא זמין, ועבודה שנתפסה בהיעדרות באדום.
+  const { list: absences, lookup: absentOn } = useAbsences();
+  const { ids: conflictIds } = useAbsenceConflicts();
 
   // יום שעבר מוצג כעמודה צרה: שם היום, תאריך, ומונה. לחיצה פותחת.
   if (collapsed) {
@@ -163,6 +169,8 @@ export function CalendarDayColumn({
         )}
       </div>
 
+      <DayAbsenceBands absences={absencesOnDay(absences, dateStr)} />
+
       {/* Stop Cards — grouped by driver */}
       <div className="p-2 min-h-[180px] space-y-3">
         {dayDeliveries.length > 0 ? (
@@ -190,6 +198,7 @@ export function CalendarDayColumn({
                     <span className="text-[11px] font-semibold truncate">
                       {driverCfg.label}
                     </span>
+                    <AbsentBadge absence={absentOn(delivery.driver, dateStr)} />
                   </div>
                   <span className="text-[10px] font-bold opacity-80">
                     {delivery.stops.length}
@@ -202,8 +211,9 @@ export function CalendarDayColumn({
                     strategy={verticalListSortingStrategy}
                   >
                     {sortedStops.map((stop) => (
+                      <div key={stop.stopId} className={conflictIds.has(stop.stopId) ? 'rounded-lg ring-2 ring-red-500' : undefined}
+                        title={conflictIds.has(stop.stopId) ? `${delivery.driver} לא זמין ביום הזה: להעביר לעובד אחר או ליום אחר` : undefined}>
                       <CalendarStopCard
-                        key={stop.stopId}
                         stop={stop}
                         delivery={delivery}
                         onRemove={onRemoveOrder}
@@ -215,6 +225,7 @@ export function CalendarDayColumn({
                         hasDoc={stop.sourceType === 'service' && !!stop.sourceId && !!docsByCall?.[stop.sourceId]}
                         docs={docsByStop?.[stop.stopId]}
                       />
+                      </div>
                     ))}
                   </SortableContext>
                 )}

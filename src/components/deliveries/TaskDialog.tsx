@@ -11,6 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { type AssigneeName } from '@/types/route';
 import { useAssignees } from '@/hooks/useAssignees';
+import { useAbsences } from '@/hooks/useAbsences';
+import { absenceShortLabel, blocksWholeDay } from '@/lib/absence-rules';
 import { useFieldSuggestions } from '@/hooks/useFieldSuggestions';
 import { SuggestInput } from '@/components/SuggestInput';
 import { ClipboardList } from 'lucide-react';
@@ -89,7 +91,6 @@ export function TaskDialog({
   // 🔴 **נגזר ולא אפקט.** הרשימה מגיעה מהשרת ועשויה להגיע אחרי הפתיחה;
   // setState בתוך אפקט היה מייצר רינדור נוסף על כל פתיחה, וזה בדיוק סוג
   // הקוד שהפיל כאן פעם את המיקוד בשדה.
-  const selected = driver || assignees[0] || '';
   const [customerName, setCustomerName] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
@@ -113,10 +114,15 @@ export function TaskDialog({
   }, [open]);
 
   const effectiveDate = dateEditable ? pickedDate : (date ?? '');
+  // היעדרויות (07/12/2026): עובד שלא זמין כל היום לא נבחר, גם לא כברירת מחדל.
+  const { lookup } = useAbsences();
+  const absenceOf = (d: string) => (effectiveDate ? lookup(d, effectiveDate) : null);
+  const isBlocked = (d: string) => blocksWholeDay(absenceOf(d));
+  const selected = (driver && !isBlocked(driver) ? driver : '') || assignees.find((d) => !isBlocked(d)) || '';
 
   // 🔴 "מה לעשות" חובה (12/11, נוי ממן): משימה בלי תיאור הגיעה לטכנאי ככרטיס
   // עם שם וכתובת בלבד, בלי קריאה או הזמנה שאפשר לפתוח, ונראתה לו שבורה.
-  const canSubmit = !!customerName.trim() && !!notes.trim() && !!effectiveDate;
+  const canSubmit = !!customerName.trim() && !!notes.trim() && !!effectiveDate && !!selected;
 
   const handleSubmit = () => {
     if (!canSubmit || !selected) return;
@@ -177,14 +183,19 @@ export function TaskDialog({
                 <button
                   key={d}
                   type="button"
+                  disabled={isBlocked(d)}
+                  title={isBlocked(d) ? 'לא זמין ביום הזה, אי אפשר לשבץ' : undefined}
                   onClick={() => setDriver(d)}
-                  className={`rounded-lg border px-3 py-2 text-sm transition-all ${
+                  className={`rounded-lg border px-3 py-2 text-sm transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                     selected === d
                       ? 'border-primary bg-primary/10 font-semibold'
                       : 'hover:bg-muted'
                   }`}
                 >
                   {d}
+                  {absenceOf(d) && (
+                    <span className="block text-[10px] font-semibold text-red-700">{absenceShortLabel(absenceOf(d)!)}</span>
+                  )}
                 </button>
               ))}
             </div>

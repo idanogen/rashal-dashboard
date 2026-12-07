@@ -34,6 +34,7 @@ import {
 } from '@/types/assignee';
 import { cn } from '@/lib/utils';
 import { describeSyncReport, useDriverSyncReports } from '@/hooks/useDriverSyncReports';
+import { AbsencesPanel } from '@/components/absences/AbsencesPanel';
 
 /**
  * מסך צוות השטח.
@@ -90,6 +91,8 @@ export function TeamPage() {
       ) : (
         <>
           <TeamTable rows={active} onPatch={patch.mutate} busy={patch.isPending} />
+
+          <AbsencesPanel />
 
           {inactive.length > 0 && (
             <div className="space-y-2">

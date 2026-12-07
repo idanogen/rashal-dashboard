@@ -4,6 +4,7 @@ import { setSourceState } from '@/lib/stop-source-sync';
 import type { CalendarStop } from '@/types/calendar-stop';
 import { useChatAuthor } from '@/hooks/useTimeline';
 import { toast } from 'sonner';
+import { toastStopError } from '@/lib/stop-error-toast';
 
 interface MoveStopParams {
   stop: CalendarStop;
@@ -67,7 +68,7 @@ export function useMoveStop() {
       if (msg.includes('calendar_stops_no_active_dup') || msg.includes('duplicate key')) {
         toast.error('ההעברה נחסמה: הלקוח כבר משובץ פעיל ביומן');
       } else {
-        toast.error('שגיאה בהעברת העצירה', { description: msg || undefined });
+        toastStopError('שגיאה בהעברת העצירה', err);
       }
     },
   });

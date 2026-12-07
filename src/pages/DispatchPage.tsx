@@ -1824,6 +1824,7 @@ export function DispatchPage() {
           setPendingSchedule(null);
         }}
         onSelectDriver={handleDriverSelected}
+        date={pendingSchedule?.date}
         orderInfo={
           pendingSchedule
             ? pendingSchedule.items.length > 1
@@ -1846,6 +1847,7 @@ export function DispatchPage() {
         open={!!pendingReschedule}
         onClose={() => setPendingReschedule(null)}
         onSelectDriver={handleRescheduleDriverSelected}
+        date={pendingReschedule?.newDate}
         orderInfo={
           pendingReschedule
             ? `שיבוץ מחדש ל-${new Date(pendingReschedule.newDate + 'T00:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}`
@@ -1875,6 +1877,7 @@ export function DispatchPage() {
         open={!!pendingMove}
         onClose={() => setPendingMove(null)}
         onSelectDriver={handleMoveDriverSelected}
+        date={pendingMove?.newDate}
         orderInfo={
           pendingMove
             ? `העברה ל-${new Date(pendingMove.newDate + 'T00:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}`

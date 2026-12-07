@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { toastStopError } from '@/lib/stop-error-toast';
 import { updateStop } from '@/lib/calendar-stops';
 import type { CalendarStop, CoordinationMethod, CoordinationStatus } from '@/types/calendar-stop';
 
@@ -27,7 +28,7 @@ export function useUpdateStopCoordination() {
       if (!vars.silent) toast.success('סטטוס תיאום עודכן');
     },
     onError: (err) => {
-      toast.error(`שגיאה בעדכון: ${err.message}`);
+      toastStopError('שגיאה בעדכון', err);
     },
   });
 }

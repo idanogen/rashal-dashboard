@@ -3,7 +3,7 @@ import { createStop, deleteStop, geocodeStopAddress } from '@/lib/calendar-stops
 import { setSourceState } from '@/lib/stop-source-sync';
 import type { ScheduleStopInput } from '@/types/calendar-stop';
 import { useChatAuthor } from '@/hooks/useTimeline';
-import { toast } from 'sonner';
+import { toastStopError } from '@/lib/stop-error-toast';
 
 /**
  * שיבוץ stop חדש ליומן + סנכרון סטטוס ב-source:
@@ -52,9 +52,7 @@ export function useScheduleStop() {
     },
     onError: (err) => {
       console.error('[scheduleStop] Error:', err);
-      toast.error('שגיאה בשיבוץ העצירה', {
-        description: err instanceof Error ? err.message : undefined,
-      });
+      toastStopError('שגיאה בשיבוץ העצירה', err);
     },
   });
 }

@@ -6,6 +6,7 @@ import { useChatAuthor } from '@/hooks/useTimeline';
 import type { AssigneeName } from '@/types/route';
 import type { CoordinationStatus, StopSourceType } from '@/types/calendar-stop';
 import { toast } from 'sonner';
+import { toastStopError } from '@/lib/stop-error-toast';
 
 /** Minimal stop reference needed to reschedule + log the system message. */
 export interface RescheduleStopRef {
@@ -100,9 +101,7 @@ export function useRescheduleStop() {
     },
     onError: (err) => {
       console.error('[useRescheduleStop]', err);
-      toast.error('שגיאה בהעברת העצירה', {
-        description: err instanceof Error ? err.message : undefined,
-      });
+      toastStopError('שגיאה בהעברת העצירה', err);
     },
   });
 }
