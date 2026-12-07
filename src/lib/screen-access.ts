@@ -63,11 +63,12 @@ export const SCREEN_ACCESS: ScreenAccess[] = [
    * סיבה עצמאית לא לפתוח אותו לכל המשרד. הנהג עצמו אינו נכלל.
    */
   { path: '/performance',      label: 'ביצועי הצוות',      group: 'admin', allow: ['admin', 'management', 'team_manager'] },
-  // ⭐ דוח בוקר (09/09/2026): מה סופק אתמול, מה לא ולמה, והמגמה. אותם
-  // מדדים על אנשים בשמם כמו ביצועי הצוות, ולכן אותה הרשאה בדיוק.
   // ⭐ דוח עבודה לפי עובד (עמי 02/12, עידן 03/12/2026): כמה כל עובד ביצע מכל סוג בחודש, לחשבונית של קבלן המשנה. מדדים על אנשים בשמם, לכן כמו ביצועי הצוות.
   { path: '/work-report',      label: 'דוח עבודה לפי עובד', group: 'admin', allow: ['admin', 'management', 'team_manager'] },
-  { path: '/morning',          label: 'דוח בוקר',          group: 'admin', allow: ['admin', 'management', 'team_manager'] },
+  // ⭐ דוח בוקר (09/09/2026): מה סופק אתמול, מה לא ולמה, והמגמה. עד 07/12 כמו ביצועי הצוות;
+  // מ-07/12/2026 (עידן) כל צוות המשרד, רק המסך: הוואטסאפ של 07:00 נשאר לשלושת המנהלים.
+  // 🔴 לא לנהגים: גם `morning_report()` במסד נעולה ל-`is_office_staff()` (מיגרציה 20261207_morning_report_office).
+  { path: '/morning',          label: 'דוח בוקר',          group: 'admin', allow: STAFF },
   { path: '/inspections',      label: 'בדיקות מנופים',     group: 'admin', allow: STAFF },
   // ⭐ דוח איסופים לקופה (שלומי 17/11, עידן 18/11/2026): הקובץ שעובר לקופה ב-10 לחודש, משני מקורות בתקופת ההרצה. ת"ז של מבוטחים, לכן המשרד בלבד.
   { path: '/pickups-report',   label: 'דוח איסופים לקופה', group: 'admin', allow: STAFF },
