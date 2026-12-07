@@ -42,6 +42,7 @@ export const KEEP_KEYS: readonly string[] = [
   'rashal:telemetry:v1',
   'geo:cityCenters:v2',
   'rashal:autoReload',
+  'rashal:freshStartReload',
 ];
 
 export function shouldClearKey(key: string): boolean {

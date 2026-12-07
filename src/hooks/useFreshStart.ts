@@ -7,6 +7,13 @@ import { track } from '@/lib/telemetry'
 const CHECK_MS = 60 * 1000
 /** החותמת המשותפת נכתבת לכל היותר פעם בדקה. */
 const STAMP_EVERY_MS = 60 * 1000
+/** סימן ללשונית שהטעינה הזאת היא רענון של המסך הנקי (sessionStorage, ללשונית בלבד). */
+const RELOADED_KEY = 'rashal:freshStartReload'
+
+/** האם המסך עומד נקי מאז רענון של המסך הנקי, בלי מגע. נמחק במגע הראשון. */
+function hasReloadMark(): boolean {
+  try { return sessionStorage.getItem(RELOADED_KEY) === '1' } catch { return false }
+}
 
 function readStamp(): number | null {
   try { return parseStamp(localStorage.getItem(ACTIVITY_KEY)) } catch { return null }
@@ -80,12 +87,16 @@ export function useFreshStart(): void {
     const lastTouch = { current: Date.now() }
     const lastStampWrite = { current: Date.now() }
     const pending: { current: Pending | null } = { current: null }
+    // 🔴 אחרי רענון של המסך הנקי אין מה לאפס עד שמישהו נוגע. בלי זה לשונית
+    // שאף אחד לא נוגע בה הייתה מתרעננת כל 5 שעות ובכל 04:00, כל סוף השבוע.
+    let armed = !hasReloadMark()
 
     /** true = מרעננים, והמגע הנוכחי לא יגיע ליעד שלו. */
     const check = (): boolean => {
       if (reloading) return true
       const now = Date.now()
       if (!pending.current) {
+        if (!armed) return false
         const reason = staleReason(lastTouch.current, now)
         if (!reason) return false
         pending.current = { reason, clearKeys: staleReason(readStamp(), now) !== null }
@@ -97,6 +108,7 @@ export function useFreshStart(): void {
       reloading = true
       const cleared = pending.current.clearKeys ? clearFilterKeys() : 0
       writeStamp(now)
+      try { sessionStorage.setItem(RELOADED_KEY, '1') } catch { /* בלי הסימן: לכל היותר רענון נוסף */ }
       track('action', 'fresh_start', { reason: pending.current.reason, path: 'open-tab', cleared })
       window.location.reload()
       return true
@@ -110,6 +122,10 @@ export function useFreshStart(): void {
       }
       const now = Date.now()
       lastTouch.current = now
+      if (!armed) {
+        armed = true
+        try { sessionStorage.removeItem(RELOADED_KEY) } catch { /* פרטי */ }
+      }
       if (now - lastStampWrite.current >= STAMP_EVERY_MS) {
         lastStampWrite.current = now
         writeStamp(now)
