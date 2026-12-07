@@ -22,7 +22,8 @@ export function useDedupEnabled() {
 
   useEffect(() => {
     function handleStorage(e: StorageEvent) {
-      if (e.key === STORAGE_KEY) setEnabled(e.newValue === '1');
+      // המפתח נמחק (מסך נקי בבוקר, לשונית אחרת) = ברירת המחדל, מסתירים כפילויות
+      if (e.key === STORAGE_KEY) setEnabled(e.newValue === null || e.newValue === '1');
     }
     function handleLocalChange(e: Event) {
       const detail = (e as CustomEvent<boolean>).detail;

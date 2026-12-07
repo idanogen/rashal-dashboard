@@ -71,15 +71,18 @@ export function parseStamp(raw: string | null): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-export type StaleReason = 'no-stamp' | 'new-day' | 'idle';
+export type StaleReason = 'new-day' | 'idle';
 
 /**
  * האם המסך "ישן" ביחס לפעילות האחרונה, ולמה. null = לא.
+ * 🔴 אין חותמת = הטעינה הראשונה אחרי הפריסה (או דפדפן חדש): לא מאפסים,
+ * רק מתחילים לספור. אחרת הרענון האוטומטי לגרסה החדשה היה מוחק לכולם את
+ * הסינונים באמצע יום עבודה, בלי שאף אחד מהכללים מתקיים.
  * 🔴 שעון שחזר אחורה (now < last) אינו סיבה לאיפוס: עדיף מסך מסונן על
  * איפוס באמצע עבודה בגלל סנכרון שעון.
  */
 export function staleReason(last: number | null, now: number): StaleReason | null {
-  if (last === null) return 'no-stamp';
+  if (last === null) return null;
   if (now < last) return null;
   if (now - last >= IDLE_LIMIT_MS) return 'idle';
   if (workDay(last) !== workDay(now)) return 'new-day';

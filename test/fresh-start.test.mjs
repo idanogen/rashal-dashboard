@@ -35,12 +35,12 @@ test('יום העבודה לפי שעון ישראל ולא UTC (גבול 21:00-
   assert.equal(workDay(Date.parse('2026-07-01T00:30:00Z')), '2026-06-30');
 });
 
-test('חותמת חסרה או משובשת = איפוס; שעון שחזר אחורה = לא', () => {
+test('חותמת חסרה או משובשת (טעינה ראשונה אחרי הפריסה) ושעון שחזר אחורה: לא מאפסים', () => {
   assert.equal(parseStamp(null), null);
   assert.equal(parseStamp('abc'), null);
   assert.equal(parseStamp('-5'), null);
   assert.equal(parseStamp('1765090000000'), 1765090000000);
-  assert.equal(staleReason(null, il('09:00')), 'no-stamp');
+  assert.equal(staleReason(null, il('09:00')), null);
   assert.equal(staleReason(il('10:00'), il('09:00')), null);
 });
 

@@ -58,6 +58,7 @@ interface Pending {
  *    שלא נסגרה, ולכן כשהלשונית עצמה לא נגעו בה מספיק זמן מרעננים אותה. נבדק
  *    כל דקה, בחזרה ללשונית, ובמגע הראשון לפני שהוא נרשם כפעילות.
  *
+ * 🔴 **בלי רשת לא מרעננים** (מחשב שהתעורר משינה): נשאר ממתין עד `online`.
  * 🔴 **לא מוחקים עבודה.** חלון פתוח או טקסט בתיבת כתיבה (`pageBusy`, אותו
  * כלל של הרענון לגרסה חדשה) דוחים את האיפוס עד שהם נסגרים. הדחייה נזכרת
  * בנפרד, כי המגע שסוגר את החלון כבר מעדכן את חותמת הפעילות.
@@ -91,6 +92,8 @@ export function useFreshStart(): void {
       }
       const busy = pageBusy()
       if (busy.openDialog || busy.draftText) return false
+      // מחשב שהתעורר עוד לפני שהרשת חזרה: רענון עכשיו = דף שגיאה של הדפדפן במקום הדשבורד.
+      if (!navigator.onLine) return false
       reloading = true
       const cleared = pending.current.clearKeys ? clearFilterKeys() : 0
       writeStamp(now)
@@ -127,6 +130,7 @@ export function useFreshStart(): void {
     document.addEventListener('visibilitychange', onWake)
     window.addEventListener('focus', onWake)
     window.addEventListener('pageshow', onWake)
+    window.addEventListener('online', onWake)
     const timer = setInterval(onWake, CHECK_MS)
 
     return () => {
@@ -136,6 +140,7 @@ export function useFreshStart(): void {
       document.removeEventListener('visibilitychange', onWake)
       window.removeEventListener('focus', onWake)
       window.removeEventListener('pageshow', onWake)
+      window.removeEventListener('online', onWake)
       clearInterval(timer)
     }
   }, [])
