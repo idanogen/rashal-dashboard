@@ -42,6 +42,7 @@ import { PermissionsPage } from '@/pages/PermissionsPage';
 import { AppLogsPage } from '@/pages/AppLogsPage';
 import { GlobalChatProvider } from '@/context/GlobalChatContext';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { FreshStart } from '@/components/FreshStart';
 import { ProtectedAdminRoute } from '@/components/ProtectedAdminRoute';
 import { RoleBasedRoute, RedirectDriversHome, HomeByRole } from '@/components/RoleBasedRoute';
 
@@ -116,6 +117,7 @@ function App() {
               element={
                 <ProtectedRoute>
                   <RedirectDriversHome>
+                    <FreshStart>
                     <GlobalChatProvider>
                     <CraneCallAlertGate />
                     <AppShell>
@@ -207,6 +209,7 @@ function App() {
                       </Routes>
                     </AppShell>
                     </GlobalChatProvider>
+                    </FreshStart>
                   </RedirectDriversHome>
                 </ProtectedRoute>
               }

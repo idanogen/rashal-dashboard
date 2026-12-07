@@ -9,6 +9,7 @@ import {
   isStaleBuild,
   parseGuard,
 } from '@/lib/app-version'
+import { pageBusy } from '@/lib/page-busy'
 
 /**
  * כל דקה, רק כשהמסך גלוי. הבדיקה היא קובץ של כמה עשרות בתים.
@@ -34,14 +35,6 @@ function reloadFor(latest: string): boolean {
   return true
 }
 
-/** חלון פתוח (Radix מסמן role=dialog) או טקסט בתיבת כתיבה. */
-function pageBusy(): { openDialog: boolean; draftText: boolean } {
-  const openDialog = !!document.querySelector('[role="dialog"], [role="alertdialog"]')
-  const draftText = Array.from(document.querySelectorAll<HTMLElement>('textarea, [contenteditable="true"]'))
-    .some((el) => ((el as HTMLTextAreaElement).value ?? el.textContent ?? '').trim() !== '')
-  return { openDialog, draftText }
-}
-
 /**
  * "האם הלשונית הזאת מריצה קוד ישן", ואם כן, לרענן לבד ברגע בטוח.
  *
@@ -56,7 +49,7 @@ function pageBusy(): { openDialog: boolean; draftText: boolean } {
 export function useAppVersion(): { stale: boolean } {
   const [latest, setLatest] = useState<string | null>(null)
   const stale = latest !== null
-  const lastActivity = useRef(Date.now())
+  const lastActivity = useRef(0)
   const { pathname } = useLocation()
   const firstPath = useRef(pathname)
 
@@ -93,6 +86,7 @@ export function useAppVersion(): { stale: boolean } {
 
   // פעילות = הקלדה, לחיצה, גלילה, מגע. גרירה ביומן היא לחיצה מתמשכת.
   useEffect(() => {
+    lastActivity.current = Date.now() // מתחילים לספור מהעלייה (לא ברינדור: react-hooks/purity)
     const touch = () => { lastActivity.current = Date.now() }
     const events = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart', 'input'] as const
     for (const e of events) window.addEventListener(e, touch, { passive: true, capture: true })
