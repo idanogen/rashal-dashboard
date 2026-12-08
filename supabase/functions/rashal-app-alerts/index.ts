@@ -64,14 +64,18 @@ async function loadProblems(now: Date, prev: Record<string, unknown> | undefined
 /**
  * כל דיווח נכנס ככרטיס למרכז השירות. המייל הוא גיבוי בלבד (הכרעת עידן 08/12/2026): יוצא רק על דיווחים
  * שדנה לא קיבלה, כדי שאלון לא יפתח מהמייל כרטיס כפול. דיווח נמסר בערוץ אחד בדיוק, והסמן מתקדם על מה שנמסר.
- * שני הערוצים נכשלו: הסמן נשאר, המצב `alerting` (נתפס בסריקת ההתראות התקועות של דנה), והריצה הבאה מנסה שוב.
+ * שני הערוצים נכשלו: הסמן נשאר, המצב `alerting`, והריצה הבאה (5 דקות) מנסה שוב. הפעמון על מצב כזה הוא
+ * הסריקה הלילית של דנה (svc_alert_states): היא סופרת מהמוקדם מבין הסמן ל-updated_at, כלומר מהדיווח האחרון
+ * שנמסר, ולכן תצלצל אחרי 48 שעות לכל המאוחר ולפעמים מוקדם יותר. updated_at לא זז כל עוד תקוע.
  */
 async function checkProblems(now: Date, prev: Record<string, unknown> | undefined): Promise<string> {
   const { rows, error } = await loadProblems(now, prev);
   if (error) return error;
   const prevCursor = (prev?.last_alerted_at as string | undefined) ?? null;
+  const stuckSince = prev?.state === "alerting" ? prev.updated_at as string : now.toISOString();
   const save = (state: string, cursor: string | null, detail: string) => sb.from("sync_alerts").upsert({
-    job: PROBLEMS_JOB, state, last_alerted_at: cursor, detail: detail.slice(0, 300), updated_at: now.toISOString(),
+    job: PROBLEMS_JOB, state, last_alerted_at: cursor, detail: detail.slice(0, 300),
+    updated_at: state === "alerting" ? stuckSince : now.toISOString(),
   });
   if (!rows.length) {
     // דיווח שנתקע ויצא מחלון השעה של הריצה הראשונה: לא משאירים פעמון דולק לנצח.
@@ -82,7 +86,8 @@ async function checkProblems(now: Date, prev: Record<string, unknown> | undefine
   let failure = hasIngestToken() ? "" : "SVC_INGEST_TOKEN missing";
   for (const row of failure ? [] : rows) {
     const res = await postIngest(buildProblemReport(row));
-    if (!res.ok) { failure = `ingest ${res.status ?? ""} ${res.error ?? ""}`.trim(); break; }
+    // מספר הכרטיס הוא ההוכחה היחידה שדנה קיבלה: 2xx בלי כרטיס נחשב כשל, והדיווח יוצא במייל הגיבוי.
+    if (!res.ok || res.ticketNo == null) { failure = `ingest ${res.status ?? ""} ${res.error ?? "no ticket in reply"}`.trim(); break; }
     tickets.push(`#${res.ticketNo ?? "?"}${res.created ? " חדש" : ` ×${res.occurrences ?? "?"}`}`);
   }
   // מחזיר את הבדיקה לירוק: הכרטיס נושא את התקלה, לא צבע המערכת. כשל כאן לא מעכב את הסמן.
