@@ -4,9 +4,12 @@
 //   2. סיכום בוקר: בימים א-ו מ-7:00, פעם אחת ליום, על יום העבודה הקודם.
 // ⭐ הסיכום קורא את app_day_summary, אותה פונקציה שהמסך "מי נתקע היום" קורא.
 // 🔴 הסמן (sync_alerts) מתקדם רק אחרי שהמייל יצא, אחרת דיווח נבלע.
+//   3. אותו דיווח גם ככרטיס במרכז השירות בדנה (08/12/2026, svc-report.ts), בסמן נפרד משל המייל:
+//      כשל של Resend לא שולח את הדיווח שוב לדנה ולא מנפח את המונה.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireSecret } from "../_shared/require-secret.ts";
+import { buildAck, buildProblemReport, cursorAfter, hasIngestToken, postIngest } from "./svc-report.ts";
 import { israelParts, morningDue, morningEmail, problemsEmail, summaryDay, type ProblemRow, type Summary } from "./compose.ts";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -14,6 +17,7 @@ const RESEND_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const ALERT_EMAIL = Deno.env.get("ALERT_EMAIL") ?? "idan@ogensolutions.biz";
 const ALERT_FROM = Deno.env.get("ALERT_FROM") ?? "Ogen Sync <onboarding@resend.dev>";
 const PROBLEMS_JOB = "app-problems";
+const PROBLEMS_SVC_JOB = "app-problems-svc";
 const MORNING_JOB = "app-morning";
 const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 
@@ -31,15 +35,15 @@ async function sendEmail(subject: string, inner: string, color: string): Promise
   return r.ok;
 }
 
-async function checkProblems(now: Date, prev: Record<string, unknown> | undefined): Promise<string> {
-  // ריצה ראשונה: שעה אחורה, לא כל ההיסטוריה.
+/** דיווחי "יש בעיה" שהגיעו אחרי הסמן, מהישן לחדש. ריצה ראשונה: שעה אחורה, לא כל ההיסטוריה. */
+async function loadProblems(now: Date, prev: Record<string, unknown> | undefined): Promise<{ rows: ProblemRow[]; error?: string }> {
   const since = (prev?.last_alerted_at as string | undefined) ?? new Date(now.getTime() - 3600_000).toISOString();
   const { data, error } = await sb.from("app_events")
     .select("received_at,occurred_at,user_name,screen,app_version,stop_id,detail")
     .eq("kind", "stuck").eq("name", "problem_report").gt("received_at", since)
     .order("received_at", { ascending: true }).limit(20);
-  if (error) return `query failed: ${error.message}`;
-  if (!data?.length) return "ok";
+  if (error) return { rows: [], error: `query failed: ${error.message}` };
+  if (!data?.length) return { rows: [] };
 
   const stopIds = [...new Set(data.map((r) => r.stop_id).filter(Boolean))] as string[];
   const names = new Map<string, string>();
@@ -55,6 +59,13 @@ async function checkProblems(now: Date, prev: Record<string, unknown> | undefine
     photos: ((r.detail as Record<string, unknown>)?.photoUrls as string[] | undefined) ?? [],
     photoErrors: Number((r.detail as Record<string, unknown>)?.photoErrors ?? 0),
   }));
+  return { rows };
+}
+
+async function checkProblems(now: Date, prev: Record<string, unknown> | undefined): Promise<string> {
+  const { rows, error } = await loadProblems(now, prev);
+  if (error) return error;
+  if (!rows.length) return "ok";
   const { subject, html } = problemsEmail(rows);
   if (!(await sendEmail(subject, html, "#c2410c"))) return "email failed";
   await sb.from("sync_alerts").upsert({
@@ -62,6 +73,37 @@ async function checkProblems(now: Date, prev: Record<string, unknown> | undefine
     detail: `${rows.length} reports`, updated_at: now.toISOString(),
   });
   return `ALERT sent (${rows.length})`;
+}
+
+/** כל דיווח ככרטיס במרכז השירות. הסמן מתקדם רק על מה שדנה קיבלה, ונעצר בכשל הראשון עד הריצה הבאה. */
+async function checkProblemsSvc(now: Date, prev: Record<string, unknown> | undefined): Promise<string> {
+  if (!hasIngestToken()) return "no SVC_INGEST_TOKEN, skipped";
+  const { rows, error } = await loadProblems(now, prev);
+  if (error) return error;
+  if (!rows.length) return "ok";
+  const tickets: string[] = [];
+  let sent = 0;
+  let failure = "";
+  for (const row of rows) {
+    const res = await postIngest(buildProblemReport(row));
+    if (!res.ok) { failure = `ingest ${res.status ?? ""} ${res.error ?? ""}`.trim(); break; }
+    sent++;
+    tickets.push(`#${res.ticketNo ?? "?"}${res.created ? " חדש" : ` ×${res.occurrences ?? "?"}`}`);
+  }
+  // מחזיר את הבדיקה לירוק: הכרטיס נושא את התקלה, לא צבע המערכת. כשל כאן לא מעכב את הסמן.
+  if (sent) {
+    const ack = await postIngest(buildAck());
+    if (!ack.ok) console.error("[app-alerts] svc ack failed", ack.status, ack.error);
+  }
+  const cursor = cursorAfter(rows, sent, (prev?.last_alerted_at as string | undefined) ?? null);
+  if (cursor && cursor !== prev?.last_alerted_at) {
+    const { error: upErr } = await sb.from("sync_alerts").upsert({
+      job: PROBLEMS_SVC_JOB, state: "ok", last_alerted_at: cursor, detail: tickets.join(", ").slice(0, 300), updated_at: now.toISOString(),
+    });
+    if (upErr) return `sent ${sent} but cursor failed: ${upErr.message}`;
+  }
+  if (failure) { console.error("[app-alerts] svc", failure); return `sent ${sent}/${rows.length}, ${failure}`; }
+  return `svc sent (${tickets.join(", ")})`;
 }
 
 async function checkMorning(now: Date, prev: Record<string, unknown> | undefined): Promise<string> {
@@ -84,10 +126,10 @@ Deno.serve(async (req: Request) => {
   const denied = requireSecret(req);
   if (denied) return denied;
   const now = new Date();
-  const { data: alertRows } = await sb.from("sync_alerts").select("*").in("job", [PROBLEMS_JOB, MORNING_JOB]);
+  const { data: alertRows } = await sb.from("sync_alerts").select("*").in("job", [PROBLEMS_JOB, PROBLEMS_SVC_JOB, MORNING_JOB]);
   const alerts = new Map((alertRows ?? []).map((a: Record<string, unknown>) => [a.job as string, a]));
   const report: Record<string, string> = {};
-  for (const [job, fn] of [[PROBLEMS_JOB, checkProblems], [MORNING_JOB, checkMorning]] as const) {
+  for (const [job, fn] of [[PROBLEMS_SVC_JOB, checkProblemsSvc], [PROBLEMS_JOB, checkProblems], [MORNING_JOB, checkMorning]] as const) {
     try {
       report[job] = await fn(now, alerts.get(job));
     } catch (e) {
