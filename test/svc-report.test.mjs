@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SVC_CHECK, buildAck, buildProblemReport, cursorAfter, problemFingerprint, screenKey, topicKey,
+  SVC_CHECK, buildAck, buildProblemReport, cursorAfter, planDelivery, problemFingerprint, screenKey, topicKey,
 } from '../supabase/functions/rashal-app-alerts/svc-report.ts';
 
 /** דיווח "יש בעיה" למרכז השירות (08/12/2026): הטביעה לפי מסך ונושא, לא לפי הדיווח. */
@@ -79,4 +79,11 @@ test('הסמן: מתקדם רק על מה שנשלח, ולא חוצה צרור �
   // השני הצליח והשלישי (אותו רגע) נכשל: הסמן נשאר לפני שניהם
   assert.equal(cursorAfter(rows, 2, 'p'), 't1');
   assert.equal(cursorAfter([{ received_at: 't2' }, { received_at: 't2' }], 1, null), null);
+});
+
+test('המייל גיבוי בלבד: יוצא רק על מה שדנה לא קיבלה, מהראשון שנכשל', () => {
+  assert.deepEqual(planDelivery(3, 3), { mail: false, mailFrom: 3 });
+  assert.deepEqual(planDelivery(3, 1), { mail: true, mailFrom: 1 });
+  assert.deepEqual(planDelivery(3, 0), { mail: true, mailFrom: 0 });
+  assert.deepEqual(planDelivery(0, 0), { mail: false, mailFrom: 0 });
 });

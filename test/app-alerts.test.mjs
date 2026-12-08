@@ -35,6 +35,11 @@ test('מייל הדיווח: נושא עם השם והנושא, הלקוח בג�
   assert.match(one.html, /&lt;b&gt;לבן/);
   assert.match(one.html, /לא הייתה קליטה/);
   assert.match(problemsEmail([row, { ...row, user_name: 'מוהנד' }]).subject, /2 דיווחי/);
+  // מייל גיבוי: אומר שהדיווח לא נכנס למרכז השירות ולמה, והסיבה נמלטת
+  assert.doesNotMatch(one.html, /גיבוי/);
+  const backup = problemsEmail([row], 'ingest 500 <x>');
+  assert.match(backup.html, /לא נכנס למרכז השירות/);
+  assert.match(backup.html, /ingest 500 &lt;x&gt;/);
 });
 
 test('דיווח "יש בעיה" עם תמונות: התמונה במייל, ותמונה שלא עלתה נספרת (עמי 18/11)', () => {

@@ -62,7 +62,10 @@ function photoLink(url: string): string {
   return `<a href="${u}"><img src="${u}" width="140" style="border-radius:6px;margin:4px 0 0 4px;vertical-align:top" alt="תמונה"></a>`;
 }
 
-export function problemsEmail(rows: ProblemRow[]): { subject: string; html: string } {
+/**
+ * מייל הגיבוי (08/12/2026): יוצא רק על דיווחים שלא נכנסו למרכז השירות, ו-`notInSvc` היא הסיבה.
+ */
+export function problemsEmail(rows: ProblemRow[], notInSvc?: string): { subject: string; html: string } {
   const who = [...new Set(rows.map((r) => r.user_name ?? "לא מזוהה"))].join(", ");
   const subject = rows.length === 1
     ? `⚠️ רשעל: "יש בעיה" מ${who} (${rows[0].topic ?? "בלי נושא"})`
@@ -78,7 +81,10 @@ export function problemsEmail(rows: ProblemRow[]): { subject: string; html: stri
     (r.received_at !== r.occurred_at && Date.parse(r.received_at) - Date.parse(r.occurred_at) > 5 * 60_000
       ? ` · נשלח מהטלפון ב-${hhmm(r.received_at)} (לא הייתה קליטה)` : "") +
     `</span></li>`).join("");
-  const html = `<b style="font-size:16px">דיווח מהשטח</b><br><br><ul style="margin:0;padding-inline-start:18px">${items}</ul>` +
+  const backup = notInSvc
+    ? `<span style="color:#c2410c">גיבוי: הדיווח לא נכנס למרכז השירות (<bdi>${esc(notInSvc.slice(0, 160))}</bdi>), לכן אין לו כרטיס.</span><br><br>`
+    : "";
+  const html = `<b style="font-size:16px">דיווח מהשטח</b><br><br>${backup}<ul style="margin:0;padding-inline-start:18px">${items}</ul>` +
     `<br>מה קרה לפני הלחיצה באותו טלפון: <a href="${LOGS_URL}">מי נתקע היום</a>.`;
   return { subject, html };
 }

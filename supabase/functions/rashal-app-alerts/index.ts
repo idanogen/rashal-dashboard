@@ -1,23 +1,22 @@
 // rashal-app-alerts — לוגים של תקופת ההרצה, הפעמון (02/11/2026, שלב 3 בתוכנית הלוגים).
-// רץ מ-pg_cron כל 5 דקות. שני דברים, שניהם לעידן בלבד במייל:
-//   1. דיווח "יש בעיה" מהאפליקציה: מייל מיד, עם הנושא, הלקוח והמסך.
-//   2. סיכום בוקר: בימים א-ו מ-7:00, פעם אחת ליום, על יום העבודה הקודם.
+// רץ מ-pg_cron כל 5 דקות. שני דברים, שניהם לעידן בלבד:
+//   1. דיווח "יש בעיה" מהאפליקציה: כרטיס במרכז השירות בדנה (svc-report.ts, 08/12/2026), טביעה לפי מסך
+//      ונושא. המייל הוא גיבוי בלבד: יוצא רק על דיווח שדנה לא קיבלה.
+//   2. סיכום בוקר: בימים א-ו מ-7:00, פעם אחת ליום, על יום העבודה הקודם (מייל).
 // ⭐ הסיכום קורא את app_day_summary, אותה פונקציה שהמסך "מי נתקע היום" קורא.
-// 🔴 הסמן (sync_alerts) מתקדם רק אחרי שהמייל יצא, אחרת דיווח נבלע.
-//   3. אותו דיווח גם ככרטיס במרכז השירות בדנה (08/12/2026, svc-report.ts), בסמן נפרד משל המייל:
-//      כשל של Resend לא שולח את הדיווח שוב לדנה ולא מנפח את המונה.
+// 🔴 הסמן (sync_alerts) מתקדם רק על דיווח שנמסר באחד הערוצים, אחרת דיווח נבלע.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireSecret } from "../_shared/require-secret.ts";
-import { buildAck, buildProblemReport, cursorAfter, hasIngestToken, postIngest } from "./svc-report.ts";
+import { buildAck, buildProblemReport, cursorAfter, hasIngestToken, planDelivery, postIngest } from "./svc-report.ts";
 import { israelParts, morningDue, morningEmail, problemsEmail, summaryDay, type ProblemRow, type Summary } from "./compose.ts";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const RESEND_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const ALERT_EMAIL = Deno.env.get("ALERT_EMAIL") ?? "idan@ogensolutions.biz";
 const ALERT_FROM = Deno.env.get("ALERT_FROM") ?? "Ogen Sync <onboarding@resend.dev>";
-const PROBLEMS_JOB = "app-problems";
-const PROBLEMS_SVC_JOB = "app-problems-svc";
+// הסמן של הדיווחים. "app-problems" הישן (סמן המייל עד 08/12) נשאר בטבלה ולא נקרא עוד.
+const PROBLEMS_JOB = "app-problems-svc";
 const MORNING_JOB = "app-morning";
 const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 
@@ -62,48 +61,49 @@ async function loadProblems(now: Date, prev: Record<string, unknown> | undefined
   return { rows };
 }
 
+/**
+ * כל דיווח נכנס ככרטיס למרכז השירות. המייל הוא גיבוי בלבד (הכרעת עידן 08/12/2026): יוצא רק על דיווחים
+ * שדנה לא קיבלה, כדי שאלון לא יפתח מהמייל כרטיס כפול. דיווח נמסר בערוץ אחד בדיוק, והסמן מתקדם על מה שנמסר.
+ * שני הערוצים נכשלו: הסמן נשאר, המצב `alerting` (נתפס בסריקת ההתראות התקועות של דנה), והריצה הבאה מנסה שוב.
+ */
 async function checkProblems(now: Date, prev: Record<string, unknown> | undefined): Promise<string> {
   const { rows, error } = await loadProblems(now, prev);
   if (error) return error;
-  if (!rows.length) return "ok";
-  const { subject, html } = problemsEmail(rows);
-  if (!(await sendEmail(subject, html, "#c2410c"))) return "email failed";
-  await sb.from("sync_alerts").upsert({
-    job: PROBLEMS_JOB, state: "ok", last_alerted_at: rows[rows.length - 1].received_at,
-    detail: `${rows.length} reports`, updated_at: now.toISOString(),
+  const prevCursor = (prev?.last_alerted_at as string | undefined) ?? null;
+  const save = (state: string, cursor: string | null, detail: string) => sb.from("sync_alerts").upsert({
+    job: PROBLEMS_JOB, state, last_alerted_at: cursor, detail: detail.slice(0, 300), updated_at: now.toISOString(),
   });
-  return `ALERT sent (${rows.length})`;
-}
-
-/** כל דיווח ככרטיס במרכז השירות. הסמן מתקדם רק על מה שדנה קיבלה, ונעצר בכשל הראשון עד הריצה הבאה. */
-async function checkProblemsSvc(now: Date, prev: Record<string, unknown> | undefined): Promise<string> {
-  if (!hasIngestToken()) return "no SVC_INGEST_TOKEN, skipped";
-  const { rows, error } = await loadProblems(now, prev);
-  if (error) return error;
-  if (!rows.length) return "ok";
+  if (!rows.length) {
+    // דיווח שנתקע ויצא מחלון השעה של הריצה הראשונה: לא משאירים פעמון דולק לנצח.
+    if (prev?.state === "alerting") await save("ok", prevCursor, "אין דיווחים ממתינים");
+    return "ok";
+  }
   const tickets: string[] = [];
-  let sent = 0;
-  let failure = "";
-  for (const row of rows) {
+  let failure = hasIngestToken() ? "" : "SVC_INGEST_TOKEN missing";
+  for (const row of failure ? [] : rows) {
     const res = await postIngest(buildProblemReport(row));
     if (!res.ok) { failure = `ingest ${res.status ?? ""} ${res.error ?? ""}`.trim(); break; }
-    sent++;
     tickets.push(`#${res.ticketNo ?? "?"}${res.created ? " חדש" : ` ×${res.occurrences ?? "?"}`}`);
   }
   // מחזיר את הבדיקה לירוק: הכרטיס נושא את התקלה, לא צבע המערכת. כשל כאן לא מעכב את הסמן.
-  if (sent) {
+  if (tickets.length) {
     const ack = await postIngest(buildAck());
     if (!ack.ok) console.error("[app-alerts] svc ack failed", ack.status, ack.error);
   }
-  const cursor = cursorAfter(rows, sent, (prev?.last_alerted_at as string | undefined) ?? null);
-  if (cursor && cursor !== prev?.last_alerted_at) {
-    const { error: upErr } = await sb.from("sync_alerts").upsert({
-      job: PROBLEMS_SVC_JOB, state: "ok", last_alerted_at: cursor, detail: tickets.join(", ").slice(0, 300), updated_at: now.toISOString(),
-    });
-    if (upErr) return `sent ${sent} but cursor failed: ${upErr.message}`;
+  const plan = planDelivery(rows.length, tickets.length);
+  let mailed = false;
+  if (plan.mail) {
+    console.error("[app-alerts] svc", failure);
+    const { subject, html } = problemsEmail(rows.slice(plan.mailFrom), failure);
+    mailed = await sendEmail(subject, html, "#c2410c");
   }
-  if (failure) { console.error("[app-alerts] svc", failure); return `sent ${sent}/${rows.length}, ${failure}`; }
-  return `svc sent (${tickets.join(", ")})`;
+  const delivered = mailed ? rows.length : tickets.length;
+  const stuck = delivered < rows.length;
+  const summary = [tickets.join(", "), mailed ? `${rows.length - tickets.length} במייל גיבוי (${failure})` : "",
+    stuck ? `${rows.length - delivered} לא נמסרו: ${failure}, וגם המייל נכשל` : ""].filter(Boolean).join(" · ");
+  const { error: upErr } = await save(stuck ? "alerting" : "ok", cursorAfter(rows, delivered, prevCursor), summary);
+  if (upErr) return `delivered ${delivered} but cursor failed: ${upErr.message}`;
+  return summary;
 }
 
 async function checkMorning(now: Date, prev: Record<string, unknown> | undefined): Promise<string> {
@@ -126,10 +126,10 @@ Deno.serve(async (req: Request) => {
   const denied = requireSecret(req);
   if (denied) return denied;
   const now = new Date();
-  const { data: alertRows } = await sb.from("sync_alerts").select("*").in("job", [PROBLEMS_JOB, PROBLEMS_SVC_JOB, MORNING_JOB]);
+  const { data: alertRows } = await sb.from("sync_alerts").select("*").in("job", [PROBLEMS_JOB, MORNING_JOB]);
   const alerts = new Map((alertRows ?? []).map((a: Record<string, unknown>) => [a.job as string, a]));
   const report: Record<string, string> = {};
-  for (const [job, fn] of [[PROBLEMS_SVC_JOB, checkProblemsSvc], [PROBLEMS_JOB, checkProblems], [MORNING_JOB, checkMorning]] as const) {
+  for (const [job, fn] of [[PROBLEMS_JOB, checkProblems], [MORNING_JOB, checkMorning]] as const) {
     try {
       report[job] = await fn(now, alerts.get(job));
     } catch (e) {

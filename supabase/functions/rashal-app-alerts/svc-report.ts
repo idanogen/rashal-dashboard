@@ -102,6 +102,14 @@ export function cursorAfter(rows: { received_at: string }[], sent: number, prev:
   return prev;
 }
 
+/**
+ * מה יוצא במייל הגיבוי: רק הדיווחים שדנה לא קיבלה (מהראשון שנכשל ועד הסוף). הכל התקבל = בלי מייל.
+ */
+export function planDelivery(total: number, ingested: number): { mail: boolean; mailFrom: number } {
+  const from = Math.max(0, Math.min(ingested, total));
+  return { mail: from < total, mailFrom: from };
+}
+
 export type IngestResult = { ok: boolean; status?: number; ticketNo?: number; created?: boolean; occurrences?: number; error?: string };
 
 export function hasIngestToken(): boolean {
