@@ -10,6 +10,7 @@ import type { Order } from '@/types/order';
 import { StatusDropdown } from './StatusDropdown';
 import { OrderArchiveButton } from './OrderArchiveButton';
 import { getDaysSinceCreated, getDaysColor } from '@/lib/utils';
+import { daysAgoLabel } from '@/lib/days-label';
 
 interface OrderDetailDialogProps {
   order: Order | null;
@@ -150,7 +151,7 @@ export function OrderDetailDialog({ order, open, onClose }: OrderDetailDialogPro
                   if (days === null) return null;
                   return (
                     <span className={`mr-1 font-semibold ${getDaysColor(days)}`}>
-                      ({days === 0 ? 'היום' : `לפני ${days} ימים`})
+                      ({daysAgoLabel(days)})
                     </span>
                   );
                 })()}

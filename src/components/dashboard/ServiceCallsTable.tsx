@@ -22,6 +22,7 @@ import type { ServiceCall } from '@/types/service-call';
 import { SERVICE_CALL_STATUS_OPTIONS } from '@/lib/constants';
 import { useUpdateServiceCall } from '@/hooks/useUpdateServiceCall';
 import { getDaysSinceCreated, getDaysColor } from '@/lib/utils';
+import { daysCountLabel } from '@/lib/days-label';
 import { OrderChatButton } from '@/components/OrderChatButton';
 import { LoadMore } from '@/components/LoadMore';
 
@@ -272,7 +273,7 @@ export function ServiceCallsTable({ calls, groupSize }: ServiceCallsTableProps) 
                         if (days === null) return '—';
                         return (
                           <span className={`text-xs font-semibold ${getDaysColor(days)}`}>
-                            {days === 0 ? 'היום' : `${days} ימים`}
+                            {daysCountLabel(days)}
                           </span>
                         );
                       })()}
@@ -343,7 +344,7 @@ export function ServiceCallsTable({ calls, groupSize }: ServiceCallsTableProps) 
                     if (days === null) return null;
                     return (
                       <span className={`font-semibold ${getDaysColor(days)}`}>
-                        {days === 0 ? 'היום' : `${days} ימים`}
+                        {daysCountLabel(days)}
                       </span>
                     );
                   })()}

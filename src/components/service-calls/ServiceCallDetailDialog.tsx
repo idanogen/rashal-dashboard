@@ -23,6 +23,7 @@ import { CustomerCardButton } from '@/components/customer/CustomerCardSheet';
 import { OrderChatButton } from '@/components/OrderChatButton';
 import { ServiceCallArchiveButton } from './ServiceCallArchiveButton';
 import { getDaysSinceCreated, getDaysColor } from '@/lib/utils';
+import { daysAgoLabel } from '@/lib/days-label';
 
 interface ServiceCallDetailDialogProps {
   call: ServiceCall | null;
@@ -215,7 +216,7 @@ export function ServiceCallDetailDialog({ call, open, onClose }: ServiceCallDeta
                   if (days === null) return null;
                   return (
                     <span className={`me-1 font-semibold ${getDaysColor(days)}`}>
-                      ({days === 0 ? 'היום' : `לפני ${days} ימים`})
+                      ({daysAgoLabel(days)})
                     </span>
                   );
                 })()}
