@@ -15,6 +15,7 @@ import { StatusDropdown } from './StatusDropdown';
 import { OrderDetailDialog } from './OrderDetailDialog';
 import { type OrderFiltersState } from './OrderFilters';
 import { getDaysSinceCreated, getDaysColor } from '@/lib/utils';
+import { daysCountLabel } from '@/lib/days-label';
 import { WhatsAppActions } from '@/components/whatsapp/WhatsAppActions';
 import { CustomerReplyBadge } from '@/components/whatsapp/CustomerReplyBadge';
 import { OrderChatButton } from '@/components/OrderChatButton';
@@ -214,7 +215,7 @@ export function OrdersTable({ orders, filters, groupSize }: OrdersTableProps) {
                         if (days === null) return '—';
                         return (
                           <span className={`text-xs font-semibold ${getDaysColor(days)}`}>
-                            {days === 0 ? 'היום' : `${days} ימים`}
+                            {daysCountLabel(days)}
                           </span>
                         );
                       })()}
@@ -303,7 +304,7 @@ export function OrdersTable({ orders, filters, groupSize }: OrdersTableProps) {
                     if (days === null) return null;
                     return (
                       <span className={`font-semibold ${getDaysColor(days)}`}>
-                        {days === 0 ? 'היום' : `${days} ימים`}
+                        {daysCountLabel(days)}
                       </span>
                     );
                   })()}
